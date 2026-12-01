@@ -30,6 +30,7 @@ unauthorized scope cycling.
 - `comment-loop` — exhaustive map-first repo comment hardening loop with a root comment ledger and native goal-mode `auto` continuation
 - `audit-loop-sim` — exhaustive map-first real-app automation audit loop with a root simulator ledger, mandatory post-change self-audit, and native goal-mode `auto` continuation
 - `north-star-investigation` — math-first investigation loop
+- `hill-climb` — explicitly selected, autonomous budgeted hill climb that keeps improving one number across sessions and restarts, learning as fast as it can: it starts by interviewing the owner (what it is for, which earlier work to use, what counts as success, what it may spend and change) and researching before it spends anything, then runs on a charter, a spreadsheet and a researched library of competitors and inspiration, with ideas drawn from that research, each creative made from what inspired it, every test planned and checked by fresh one-job agents before money moves, what people say about live items weighed beside the numbers, variations cut from their parents' saved recipes, as many items at once as the money can learn from, leans acted on at directional confidence and steering the next tests, exploring that never stops, progress reports on a schedule that ask nothing, and nothing asked of the owner after the interview except more money (Claude Code and Codex)
 - `arch-flow` — read-only "what's next?" router for arch docs
 - `arch-skills-guide` — explains the suite and recommends the right live subskill
 - `arch-epic` — approved multi-plan orchestration around `arch-step`: same-host planner, worker, and critic roles prefer new clean native children with exact-role repair resume; the explicit external harness remains available for deliberate provider, exact-model/profile, lifecycle, isolation, automation, or receipt benefits
@@ -37,18 +38,22 @@ unauthorized scope cycling.
 Use `miniarch-step` when the work still needs a real full-arch artifact and auto continuation, but you want the trimmed command surface instead of the broader `arch-step` helper surface. Use `arch-step` when the work is broader, more ambiguous, or needs the full helper surface.
 
 Other shipped skills are:
+- [`sentry-triage`](skills/sentry-triage/SKILL.md) handles recurring Sentry noise, duplicate error grouping, explicit archive policies, and verification that actionable alerts remain eligible. It uses connected tools first and documented API or browser access for operations the connector does not expose.
 - `agent-definition-auditor` — cold-reader scoring and findings for `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `SOUL.md`, system prompts, and other agent-definition markdown
-- `agents-md-authoring` — writes, edits, refactors, and audits concise repo-present `AGENTS.md` files
+- `agents-md-authoring` — writes, revises, and audits `AGENTS.md` and `CLAUDE.md` files as a few intuitions instead of a pile of rules
 - `prompt-authoring` — writes, edits, refactors, and audits prompts, reusable prompt contracts, Markdown-backed Codex goal prompt files, and paste-sized `/goal` mission briefs
-- `browseros` — canonical preflight and operating contract to apply before direct BrowserOS MCP use; owns safe page reuse, provenance, profile and target identity, logins/SSO/OAuth placement in the Work window, connector discovery, proof, timeout recovery, secrets, and task-created browser cleanup
+- `browseros` — the house contract for all browser work in BrowserOS neo (the `browseros-neo` MCP server), on top of neo's own installed `browseros-neo` tool skill; owns profile binding and verification, never taking the user's focus, logins/SSO/OAuth placement in the Work profile, acting only on the agent's own tabs, proof, timeout recovery, secrets, and cleanup of task-created pages and windows
 - `chatgpt-web` — explicit ChatGPT web-provider/browser lane with optional attachments; writes each submission from the matching family in `references/consultation-templates.md` in the user's voice with sources attached whole (no verdict token, answer cap, scope fence, or SHA pin), defaults to a new clean conversation, continues an exact conversation only when requested, and defaults to Pro with Extended thinking unless the user specifies another mode or effort
 - `skill-authoring` — writes, edits, refactors, and audits prompt-first reusable agent skill packages
+- `intuition-building` — shows what an intuition is, how to build one, what it is not, and when a plain rule is right, with like-this and not-like-that examples, for any agent writing guidance another agent will learn from
 - `herdr-helper` — higher-level Herdr workflows that safely reconstruct workspaces across sessions, preserve exact resumable agent continuity when available, verify the destination, and require confirmation before removing the source
+- `save-point` — saves every agent session running in Herdr on this machine (live resume ids, unsent drafts, live work, ssh panes, detached jobs) in seconds, optionally stops them all, and resumes them from the save point, including across a computer restart
 - `figma-best-practices` — prompt-only Figma file-craft doctrine for creating, auditing, or repairing structurally honest Figma files, libraries, variables, components, Dev Mode prep, Code Connect mapping, and Make/Sites/Buzz/Slides/MCP readiness
 - `fal-ai-tools` — prompt-first fal.ai tool workflow for model discovery, schema and pricing lookup, file upload, background removal, media generation or editing, inference, polling, and result receipts using MCP when available and SDK/HTTP fallback otherwise
 - `transcribe-audio`: transcribes local recordings to verified plain-text files with live OpenAI transcription-model discovery, transport adaptation, ordered chunking, requested parallelism, and secret-safe API use
 - `flutter-reference` — doctrine-only Flutter app and game-building reference for architecture, Dart style, state management, lifecycle, performance, testing, CI, accessibility, localization, security, platform integration, and Flame/game-loop guidance
 - `eli10` — optional source-retained response-style skill; it is not installed by default
+- `eline` — optional source-retained response-style skill (Explain Like I'm a New Engineer) that briefs a competent engineer who is new to the system; it is not installed by default
 - `pr-authoring` — writes and publishes high-quality GitHub pull requests from real repo changes, including an anchor-based approved-scope receipt for plan-backed work
 - `pr-review-followthrough` — explicit-invocation follow-through loop for an already-open GitHub PR: polls review feedback and checks, classifies comments against the approved plan scope, replies on-thread with accept/decline/escalation rationale, pushes authorized fixes to the same branch, and stops at merge-ready
 - `issue-to-pr` — explicit issue delivery through two seats the user names at invocation (a primary that writes the plan and takes the early review rounds, a final that checks the plan once and reviews the PR once; Pro holds both by default), with delegated implementation; the parent reviews every deliverable and changed code line; CI last
@@ -57,26 +62,28 @@ Other shipped skills are:
 - `commit-history-authoring` — rewrites the current branch's branch-span commit messages from its nearest parent branch into informative history while preserving commit boundaries, patches, trailers, and backup recovery; it never pushes rewritten history
 - `amir-publish` — personal shortcut for publishing this skills repo across Amir's usual machines
 - `codex-cleanup` — dry-run-first local cleanup skill for stale `~/.codex` state that relieves multi-instance SQLite/WAL and log bloat without touching live config or credentials
-- `disk-cleanup` — deletes old task checkouts and worktrees after pushing their unsaved work to salvage branches, plus reproducible build/cache output, unused task simulators and emulators, and authorized inactive Prime state; refreshes current activity, keeps canonical checkouts and work in live use, and measures actual free space
-- `mac-studio-disk-cleanup` — maintains disk headroom on `agents@amirs-mac-studio`, including Hermes clutter, AIM backups, build output and disposable simulators; the existing host timer runs it nightly at 01:15 Chicago time
-- `home-disk-cleanup` — cleans obsolete RustAI training/test output and developer clutter on the Linux home server, measuring root and each mounted data drive separately
+- `disk-cleanup` — moved to devcluster, which runs one cleanup on every machine each night ([devcluster#28](https://github.com/aelaguiz/devcluster/issues/28))
 - `codex-babysit` — optional source-retained skill for watching an already-running Codex goal-mode tmux pane; it is not installed by default
 - `codex-review-yolo` — external Codex `-p yolo` reviewer for substantial diffs, plans, docs, and completion checks, with live `--json` stream logs and strict `approve | not-approved | inconclusive` verdicts
 - `fresh-consult` — transport-neutral clean read-only opinions: ordinary same-host reviews use clean native children, while cross-provider or otherwise deliberate external lanes keep exact model/profile resolution, strict verdicts, resumable follow-ups, and receipts
 - `unblocker` — long-lived end blocker and authorizer for a run: armed with the user's high-level intent and plan, it kills self-imposed approval gates (the run starts authorized), decides real blockers from plan intent with Pro escalation for major problems unresolved by local reasoning, keeps a decision log, and reserves only production surfaces and genuinely user-owned matters for the user
 - `intent-police` — long-lived read-only advocate that derives the user's intent from their verbatim words, keeps an on-disk intent ledger, classifies direction changes as micro-adjustment versus fundamental shift, filters other agents' review findings for scope creep, and gives blunt subtraction-only alignment feedback at decisions, post-review, and done-claims
+- `paired-reviewer` — explicit-invocation long-lived reviewer for the session you are in: starts one reviewer on another model as a resumable session as soon as there is work to review, resumes it every period (30 minutes by default) with one prompt in the user's voice; the reviewer doesn't trust the session's judgment, checks its plans, numbers and idea of done against the user's own words from where the work started, and judges the work as if the time and money were its own, and the session acts on what holds up, keeping each change it takes where it rereads it at every check-in; the reviewer keeps its own notes and scratch work and leaves the session's work alone
 - `agent-watcher` — explicitly selected out-of-loop monitor for Amir's live coding-agent sessions: discovers active Codex, Claude Code, and Prime sessions, dispatches one cheap watcher sub-agent per session on a per-watcher rest interval, keeps an intent artifact and provenance ledger per session, and alerts (macOS notification, sound, optional Slack) when work drifts from what Amir asked, when an agent claims authorization he never gave, or when an agent self-blocks on nothing; read-only, never messages the watched sessions
-- `delegated-implementation` — reusable execution contract: Astra delegates code and tests to GPT-6.1 Sol high, Fable to Opus 5; the parent owns requirements, every deliverable's direct review, and all skill authorship
+- `delegated-implementation` — reusable execution contract: Astra delegates code and tests to GPT-6.2 Sol high, Fable to Opus 5; the parent owns requirements, every deliverable's direct review, and all skill authorship
 - `agent-delegate` — explicit external editful worker/session adapter for cross-provider, load-bearing exact model/profile, durable-session, process-isolation, automation, or receipt benefits; ordinary same-host work uses native children directly
+- `model-routing` — chooses the model and thinking level for a helper before it starts: teaches, with examples, which helper work runs as well on the same strong model at a lower thinking level in a fraction of the time, and leaves the rest on the user's choice or the default
+- `model-eval` — evaluates a new model or thinking level for helper work and updates `model-routing`: runs only the new model, in a sandbox, on the last back-test's real helper tasks, has blind judges chosen for the comparison score its answers against each brief beside the stored answers of today's picks, and changes the router where the result holds up
 - `plan-audit` — prompt-first generic audit for existing planning artifacts plus plan-backed implementation code review; verifies human scope provenance and the pre-approval minimal convergence closure, never adds scope from audit, and blocks unauthorized built scope without running tests or dictating workflow
 - `plan-implement` — prompt-first plan-backed implementation loop that advances only through the approved frontier, dispositions warm-review findings before repair, subtracts unauthorized work, and keeps plan/audit/implementation logs and proof freshness aligned
 - `plan-interview` — evidence-grounded intent interview that educates itself first (facts and a blank template, never a pre-drafted plan), then interviews breadth-first in plain non-jargon English with investigate-and-return cycles to produce an approved Intent Pack — journey maps, UX delta with visual references, numbered plain-language requirements, non-goals, an in-interview-approved test grid, definition of done, execution policy, autonomy contract — closed by a decision table and a steerable plan-step gate defaulting to `arch-mini-plan`
 - `conductor` — prompt-first plan-or-outcome conductor with an executive shaping stage, parent-owned scope judgment and cynical review, and a parallel worker fleet defined by a pinned model and thinking level: native children when the host can pin that profile, external `agent-delegate` sessions when it cannot; its explicit Terra shortcut remains the deliberate external exact-model/worktree/PR lane
-- `agent-history` — searches local Codex, Claude Code, Pi, or Prime Agent session history for prior prompts, goals, commands, corrections, tool use, child-agent work, and timelines from natural-language asks, using bundled read-only JSONL/SQLite helpers and concise evidence summaries
+- `agent-history` — reads local Codex, Claude Code, Pi, Prime Agent, or Antigravity CLI session history: opens one session by its id from any AI Manager account folder and shows what it did in order, follows a continued session back to where the work started, lists what the user wrote across that chain (`read --yours`) and names the memory and instruction files holding their standing rules, and searches for prior prompts, goals, commands, corrections, tool use, child-agent work, and timelines from natural-language asks, using bundled read-only JSONL/SQLite helpers and concise evidence summaries
 - `model-consensus` — prompt-only parent-relayed dialogue between two exact participants, resolving native or external transport separately for each, resuming each exact handle across rounds, and converging or exposing the smallest unresolved decision
 - `contact-sheet-builder` — builds quick local contact sheet PNGs from existing images, folders, globs, or attached local image paths using a lean prompt contract plus one Pillow renderer; defaults to dense labeled sheets, dynamic near-native edge-to-edge canvas sizing, safe temp output, Preview opening on macOS, and concise receipts
 - `fc-branded-pdf` — converts Markdown or document content into local FC / Poker Skill branded PDFs using bundled letterhead CSS, logo assets, and a local Markdown-to-PDF renderer; it verifies the rendered file and does not upload or archive to Drive
 - `cf-share` — shares or updates local artifacts without caching, preserving an existing URL when requested; uploads files or directories to the team's `fc-share` Cloudflare R2 bucket and returns a public unguessable `https://share.fun.country/<slug>/...` URL; requires a secret env file at `~/.config/cf-share/env` (token scopes and setup in the skill's `references/setup.md`)
+- `youtube-channel` — runs Poker Skill's YouTube channel through YouTube's Data, Analytics and Reporting APIs instead of YouTube Studio with one bundled helper (`scripts/yt.py`): uploads and scheduled releases, every video setting, captions, playlists, comments, the channel page, analytics and bulk reports, and public lookups of other channels; teaches that anything viewers can see is the channel owner's call; requires `python3` and the channel's signed-in grant (setup in the skill's `references/setup.md`)
 - `cynical-code-review` — prompt-only skeptical implementation-integrity review that also reconstructs human scope provenance and hard-fails unauthorized scope ratchets/cycling as `not-approved`, normally targeting subtraction
 - `cynical-architecture-review` — prompt-only subtraction-first review that requires durable concepts to trace to human scope or the approved initial closure and hard-fails architecture made "required" through review cycling as `not-approved`
 - `cynical-cruft-removal` — prompt-only skeptical cleanup review that treats current reachability as separate from authorization and reports scope-laundered live code/tests/config/docs/dependencies as a `cruft-found` deletion cluster
@@ -110,17 +117,15 @@ make install
 This installs the live skill surface to `~/.agents/skills/`, removes old
 arch_skill-owned Codex and Claude hook entries from previous installs, removes
 older `~/.codex/skills/<skill>` mirrors, and also installs the Claude Code and
-Gemini CLI skill directories. When an Antigravity CLI home exists
-(`~/.gemini/antigravity-cli/`), the Gemini CLI's skill set is also installed to
-`~/.gemini/config/skills/`, where `agy` looks for skills, with each `SKILL.md`
-frontmatter kept because `agy` requires it; machines without `agy` are
-skipped. When a Hermes Agent home exists, the same
+Gemini CLI skill directories. Whenever `~/.gemini/` exists, the Gemini CLI's
+skill set is also installed to `~/.gemini/config/skills/`, where `agy` looks
+for skills, with each `SKILL.md` frontmatter kept because `agy` requires it,
+so an `agy` installed later already has its skills; machines without
+`~/.gemini/` are skipped. When a Hermes Agent home exists, the same
 surface is mirrored into every existing Hermes skill root
 (`~/.hermes/skills/` and each `~/.hermes/profiles/<name>/skills/`) under the
 `arch_skill/` category directory; machines without Hermes are skipped
-automatically. Run `make crg-setup` separately when you want to install
-`code-review-graph` and build this checkout's local structural graph; normal
-skill installation does not rebuild it. Source/build internals
+automatically. Source/build internals
 (`build/`, `prompts/`, `__pycache__/`, `*.pyc`, and hook cleanup helpers) are
 pruned from installed skill packages. The
 `thermo-nuclear-code-quality-review` package is sourced unchanged from the
@@ -181,7 +186,7 @@ Install destinations are `~/.agents/skills/` for Codex,
 
 Codex reads the same installed skill surface from `~/.agents/skills/`. `make install` also removes stale pre-skill command surfaces, removed skill packages, older `~/.codex/skills/<skill>` mirrors, and local source/build internals so runtime routing stays unambiguous.
 
-`arch-loop`, `delay-poll`, `wait`, `code-review`, `codex-babysit`, and `goal-loop` are removed from the live installed surface; `codex-babysit` and `goal-loop` remain in this repository for manual use, while `make install` and `make remote_install` remove previously installed copies. `eli10` remains source-retained, but its active installation is owned by `utility-skill`; arch_skill does not install or purge it. `plan-conductor` is renamed to `conductor`, and install removes previously installed `plan-conductor` copies. Use native `/goal` for free-form completion, the host's native scheduling/reminder surface for timed waiting or polling, and ordinary host review behavior for generic code review. `agent-history` and `pr-review-followthrough` are installed on the agents/Codex and Claude Code surfaces. `agent-history` covers Codex, Claude Code, Pi, and Prime Agent local history, including Prime child-agent transcripts; `pr-review-followthrough` owns live GitHub PR follow-through with replies and same-branch fixes. `contact-sheet-builder` is installed on all three skill surfaces and requires Python with Pillow at runtime. `fc-branded-pdf` is installed on all three skill surfaces and requires `pandoc` plus Chrome or Chromium at runtime. `cf-share` is installed on all three skill surfaces and requires `curl`, `python3`, and a secret env file at `~/.config/cf-share/env` at runtime. `arch-step-goal-prompt`, `figma-best-practices`, `fal-ai-tools`, `transcribe-audio`, `flutter-reference`, `browseros`, `chatgpt-web`, `fresh-consult`, `intent-police`, `agent-delegate`, `plan-audit`, `plan-implement`, `plan-interview`, `model-consensus`, `conductor`, `codex-cleanup`, `disk-cleanup`, `mac-studio-disk-cleanup`, `home-disk-cleanup`, `cynical-code-review`, `cynical-architecture-review`, `cynical-cruft-removal`, `exhaustive-code-review`, and `thermo-nuclear-code-quality-review` are installed on all three skill surfaces. `browseros` is the canonical preflight before direct BrowserOS MCP use. `chatgpt-web` applies it for browser mechanics, requires an already logged-in ChatGPT browser session, and does not automate login.
+`arch-loop`, `delay-poll`, `wait`, `code-review`, `codex-babysit`, and `goal-loop` are removed from the live installed surface; `codex-babysit` and `goal-loop` remain in this repository for manual use, while `make install` and `make remote_install` remove previously installed copies. `eli10` remains source-retained, but its active installation is owned by `utility-skill`; arch_skill does not install or purge it. `eline` is kept in this repository for manual use and is not installed. `plan-conductor` is renamed to `conductor`, and install removes previously installed `plan-conductor` copies. Use native `/goal` for free-form completion, the host's native scheduling/reminder surface for timed waiting or polling, and ordinary host review behavior for generic code review. `pr-review-followthrough` is installed on the agents/Codex and Claude Code surfaces. `agent-history` is installed on every surface, including the Gemini CLI and the Antigravity CLI, so an Antigravity reviewer can read the session it reviews; it covers Codex, Claude Code, Pi, Prime Agent, and Antigravity CLI local history, including Prime child-agent transcripts; `pr-review-followthrough` owns live GitHub PR follow-through with replies and same-branch fixes. `contact-sheet-builder` is installed on all three skill surfaces and requires Python with Pillow at runtime. `fc-branded-pdf` is installed on all three skill surfaces and requires `pandoc` plus Chrome or Chromium at runtime. `cf-share` is installed on all three skill surfaces and requires `curl`, `python3`, and a secret env file at `~/.config/cf-share/env` at runtime. `arch-step-goal-prompt`, `figma-best-practices`, `fal-ai-tools`, `transcribe-audio`, `flutter-reference`, `browseros`, `chatgpt-web`, `fresh-consult`, `intent-police`, `agent-delegate`, `plan-audit`, `plan-implement`, `plan-interview`, `model-consensus`, `model-routing`, `model-eval`, `conductor`, `codex-cleanup`, `cynical-code-review`, `cynical-architecture-review`, `cynical-cruft-removal`, `exhaustive-code-review`, `paired-reviewer`, and `thermo-nuclear-code-quality-review` are installed on all three skill surfaces. `browseros` is the house contract before any BrowserOS neo browser call. `chatgpt-web` applies it for browser mechanics, requires an already logged-in ChatGPT session in a BrowserOS neo consultation profile, and does not automate login.
 
 `herdr-helper` is installed on the agents/Codex, Claude Code, and Gemini CLI
 surfaces and requires an installed Herdr CLI at runtime.
@@ -192,7 +197,7 @@ native child system instead. External provider routing remains exact: Codex
 runs OpenAI model ids and Fugu profiles, Claude Code runs supported Claude
 models, Cursor Agent runs `composer-2.5-fast`, natural Grok requests use
 `grok-4.6`, Kimi Code uses `kimi-code/k3`, and the Antigravity CLI (`agy`)
-runs Gemini models, `gemini-4-argon` at `high` by default; model ids never cross
+runs Gemini models, `gemini-4-carbon` at `high` by default (`gemini-4-argon` when Argon is named); model ids never cross
 runtimes, so the Claude and GPT-OSS models `agy` also lists are never routed
 through `agy`.
 
@@ -306,7 +311,7 @@ It keeps the same full-arch artifact shape and the same clean-audit handoff to `
 
 `miniarch-step implement-loop` and `miniarch-step auto-implement` share the same
 implementation-frontier delivery command. They use a new clean native auditor
-for each independent gate when the host supports it. `gpt-6.1-sol` with
+for each independent gate when the host supports it. `gpt-6.2-sol` with
 `xhigh` is a preference only when the native schema can select and confirm it;
 otherwise the audit uses inherited native capability without claiming a model
 it cannot prove. An external exact-model audit remains available when that
@@ -399,7 +404,7 @@ Use when the user wants a cold-read score, rationale, and prioritized improvemen
 
 ### `agents-md-authoring`
 
-Use when the user wants to write, edit, refactor, or audit a repo-root or path-local `AGENTS.md` so it stays command-first, scope-aware, and about current repo truth only.
+Use when the user wants to write, revise, or audit an `AGENTS.md`, `CLAUDE.md`, or other always-on instruction file, or to add a lesson or correction to one. The file it writes is a handful of intuitions about the project, built with `intuition-building`, with facts such as commands and paths as plain lines; a new lesson deepens the intuition it belongs to instead of adding a rule, and the docs the file points to are kept saying the same thing.
 
 ### `prompt-authoring`
 
@@ -407,7 +412,7 @@ Use when the user wants to write, edit, refactor, or audit a prompt, reusable pr
 
 ### `browseros`
 
-Use before the first direct BrowserOS MCP call. The skill owns one-tab-by-default page reuse, dispatch-versus-task authorization, target and profile identity, where logins, SSO, and OAuth pages open (the Work window, by the agent's own call, including command-line logins), observe-act-verify, connector discovery, unknown timeout outcomes, proof selection, secrets, parallel page ownership, and cleanup of task-created pages, windows, and groups. Apply it alongside narrower BrowserOS-backed skills; for example, `chatgpt-web` owns the ChatGPT workflow while `browseros` owns browser mechanics. It is not for BrowserOS installation or vendor development. The longer [BrowserOS MCP operating guide](docs/browseros_mcp_operating_guide.md) preserves the evidence and rationale without bloating runtime context.
+Use before any browser call. Agents do browser work in BrowserOS neo through its `browseros-neo` MCP server; neo installs its own `browseros-neo` skill, which documents the tools, and this skill owns how to use them here: binding and re-verifying the profile with `browser_target`, never taking the user's focus (including how to open the first page in a new window), where logins, SSO, and OAuth pages open (the Work profile, including command-line logins), acting only on the agent's own tabs, observe-act-verify, unknown timeout outcomes, proof selection, secrets, parallel page ownership, and cleanup of task-created pages and windows. Apply it alongside narrower browser-backed skills; for example, `chatgpt-web` owns the ChatGPT workflow while `browseros` owns browser mechanics. It is not for BrowserOS installation or vendor development.
 
 The shared machine has a `Work` profile and a variable number of ChatGPT
 consultation profiles, labeled `Pro 1`, `Pro2`, and so on,
@@ -427,7 +432,7 @@ read when the operation needs them.
 
 ### `chatgpt-web`
 
-Use when the user explicitly wants the ChatGPT web provider, BrowserOS-backed
+Use when the user explicitly wants the ChatGPT web provider, BrowserOS neo-backed
 capabilities, or local attachments. The skill writes each submission from the
 matching family in `references/consultation-templates.md` (PR review, after
 fixes, plan check, planning where Pro writes the plan, on-track check, design
@@ -435,8 +440,8 @@ round, diagnosis, audit, retry, new thread) in the user's voice, with the
 canonical sources attached whole and no verdict token, answer cap, scope
 fence, or commit SHA; `prompt-authoring` discipline holds underneath. The
 agent watches for Pro's answer rather than handing the wait to the user. It
-requires reading and applying the `browseros` skill, verifies that BrowserOS
-is already logged in, and uses one eligible tab without silently inheriting
+requires reading and applying the `browseros` skill, verifies that the bound
+BrowserOS neo profile is already logged in, and uses one eligible tab without silently inheriting
 its arbitrary conversation.
 Use the most applicable project. Prefer a matching recent Pro thread for the
 same workstream; assess whether a longer thread needs a fresh conversation with
@@ -449,8 +454,8 @@ Thinking, or the highest remaining setting. Pro is the top `Power` position of
 the `Latest` model (the composer pill then reads `6 Pro`); it is not an entry
 in the model list. If `Power` cannot reach Pro in the `Chat` picker, it
 probably means a temporary account rate limit. The skill
-uses `$browseros` to discover only the already-open consultation profiles,
-the BrowserOS profiles labeled `Pro 1` through `Pro5` or whichever are
+uses `$browseros` to bind only the consultation profiles,
+the BrowserOS neo profiles labeled `Pro 1` through `Pro5` or whichever are
 configured. Those labels are browser profile names, not the model: the agent
 selects `Pro` in the model picker, reads it back from the page before every
 Send, and reports that reading as the model. Never use the user's
@@ -485,12 +490,15 @@ expert's question with a demand to finish immediately.
 
 ### `skill-authoring`
 
-Use when the user wants to write, edit, refactor, or audit a reusable agent skill package so it stays prompt-first, simple by default, generalized from user intent, anti-heuristic, and clear about peer boundaries, packaging, references, and validation.
+Use when a skill package needs to be created, restructured, re-scoped against sibling skills, slimmed, or validated: its trigger description, entry file, references, scripts and metadata, and whether it loads when it should and reaches the agent whole.
 
-It puts critical instructions first, gives line and token review thresholds,
-and checks the full required reading against actual tool-output budgets.
-Detailed guidance lives in the skill's packaging reference; size targets never
-justify deleting essential constraints or accepting truncated instructions.
+It explains how runtimes pick and load skills rather than listing rules, and
+hands what the skill teaches to `prompt-authoring` (prose) and
+`intuition-building` (judgment).
+
+### `intuition-building`
+
+Use when an agent is asked to teach or build an intuition, or is turning a request, correction, review finding, failed test or lesson into a skill, prompt, instruction file, memory or worker brief. It teaches what an intuition is, how to build one, what it is not, and when a plain rule is the right tool, through like-this and not-like-that examples. It is prompt-only; `skill-authoring` still owns packaging and `prompt-authoring` owns prompt structure.
 
 ### `herdr-helper`
 
@@ -501,6 +509,10 @@ focus, attaching the exact resumable agent conversation when available,
 verifying both sides, and obtaining fresh confirmation before closing the
 source. Use `$herdr` directly for ordinary navigation, splitting, renaming, or
 same-session pane movement.
+
+### `save-point`
+
+Use when the user wants everything saved, stopped, or brought back: before restarting or shutting down the computer, when stopping all agents for a while, or when restoring afterwards. `scripts/savepoint.py save` records every Herdr pane and its agent's live resume id from the agent's own records (Claude Code's `sessions/<pid>.json`, Codex's open rollout file) in about two seconds; `stop` exits the agents in parallel and leaves alone any pane with typed text in its input box; `resume` brings them back a few at a time with live work first and puts unsent drafts back; `tmp-save` and `tmp-restore` clone `/tmp` across a restart. The skill teaches the judgment around the script: drafts belong to whoever typed them, remote sessions tied to an ssh connection die with it, what a stop takes with it and the note that brings it back. Use `$herdr-helper` to move one workspace between Herdr sessions and `$agent-watcher` to move one stalled session to an account with room.
 
 ### `figma-best-practices`
 
@@ -528,6 +540,10 @@ Use when the user wants Flutter-specific guidance for building, reviewing, repai
 
 This package is retained in the repository for manual use but is not installed by `make install` or `make remote_install`. Normal Codex, Claude Code, and Gemini sessions therefore do not discover it from the arch_skill installed surface.
 
+### `eline`
+
+This package is retained in the repository for manual use but is not installed by `make install` or `make remote_install`. When used, it pitches an explanation, summary, status, decision, or rewrite at a competent engineer who is new to the system and short on time: the ELINE (Explain Like I'm a New Engineer) style. It assumes college-level CS and common industry vocabulary, glosses only system-specific names by their engineering role, collapses off-path components to their interface, and layers depth as thesis, setup, and problem area with critical evidence. It adds exact identifiers only when the reader will act on them and otherwise closes with the questions the reader would ask next. It is a response style, not the task owner.
+
 ### `pr-authoring`
 
 Use when the user wants a high-quality GitHub pull request written and published from real repo changes. The skill inspects repo truth, uses its vendored PR scaffold as a quality reference, creates or updates the GitHub PR, and returns the PR link instead of only printing suggested text.
@@ -550,45 +566,7 @@ Use when `~/.codex` is multi-GB, old session JSONL/log/cache files are bloated, 
 
 ### `disk-cleanup`
 
-Use when a developer Mac is running out of disk space or the user wants a
-specific amount free. The prompt-only skill starts with a bundled map of
-Amir's recurring worktree, build, cache, and log locations and any saved local
-cleanup inventory. Canonical checkouts such as `~/workspace/psmobile` and
-`~/workspace/psagentspace` are protected regardless of age or Git status. It
-preserves active and dirty worktrees, retained Git
-branches/commits, and unique ignored files, executes authorized cleanup, and
-measures actual free space afterward. Daily housekeeping refreshes Git registrations,
-removes confirmed unused task simulators and inactive Prime session/recovery state,
-and checks generated build leaves even when a nested repository prevents removing
-the whole worktree. It saves paths and recovery information for the next run.
-Use `codex-cleanup` for work confined to Codex state, and
-`arch-docs` for documentation cleanup.
-
-Example: `Use $disk-cleanup to get this machine back to 1 TB free.`
-
-### `mac-studio-disk-cleanup`
-
-Use for `agents@amirs-mac-studio`, including its nightly maintenance. The
-prompt-only skill carries the host storage map, recurring retention, activity
-checks and actual free-space verification. It targets 150 GB free and reports
-remaining pressure below 100 GB. The Mac Studio's existing launchd job runs a
-fresh AIM-managed GPT-6.1 Sol high session at 01:15 America/Chicago; scheduling lives in
-`~/workspace/agents/deploy/mac/host_runner/nightly_disk_cleanup.sh` on that host.
-Reports live under `~/.local/state/mac-studio-disk-cleanup/latest/` there.
-Use `disk-cleanup` for the local developer Mac.
-
-Example: `Use $mac-studio-disk-cleanup to clear the agents Mac Studio.`
-
-### `home-disk-cleanup`
-
-Use for the Linux `home` server's root and mounted data drives. The skill
-removes verified disposable RustAI test/training output, inactive build caches,
-expired AIM backups and logs while preserving active jobs and retained policies.
-Policy inspection uses metadata only. The nightly systemd timer runs at 01:45
-America/Chicago on GPT-6.1 Sol medium. The two M3 Macs use `disk-cleanup` at
-02:15 and 02:45. See [fleet operations](docs/NIGHTLY_DISK_CLEANUP.md).
-
-Example: `Use $home-disk-cleanup to clean root and the mounted training drives.`
+Moved to devcluster: [skills/disk-cleanup](https://github.com/aelaguiz/devcluster/tree/main/skills/disk-cleanup) is the one cleanup skill for every machine, and devcluster runs it each night with each machine's notes and keep list ([devcluster#28](https://github.com/aelaguiz/devcluster/issues/28)). `mac-studio-disk-cleanup` and `home-disk-cleanup` are gone; their machine maps are notes in the cluster config.
 
 ### `codex-babysit`
 
@@ -608,10 +586,10 @@ integrates the verdict.
 For an external consult, the user supplies enough information to resolve the
 runtime, model/profile, and effort, or the skill asks once. Codex aliases remain
 exact (`astra`, `luna`, `terra`), and an omitted external Codex model defaults to
-`gpt-6.1-sol`; an omitted effort on that Sol lane defaults to `xhigh`. Bare
+`gpt-6.2-sol`; an omitted effort on that Sol lane defaults to `xhigh`. Bare
 Kimi defaults to `kimi-code/k3` at `max`; natural Grok requests use `grok-4.6`
-and still require an explicit effort. Bare Gemini or Argon defaults to
-`gemini-4-argon` at `high`. Exact model versions and profiles are
+and still require an explicit effort. Bare Gemini or Carbon defaults to
+`gemini-4-carbon` at `high` (explicit Argon selects `gemini-4-argon` at `high`). Exact model versions and profiles are
 preserved without silent downgrade or provider switch.
 
 The first request in a consult line starts clean and preserves the exact native
@@ -636,7 +614,7 @@ and `stepwise` or `arch-epic` for ordered role lifecycles.
 
 Use this execution contract when a coordinator runs `issue-to-pr`,
 `epic-to-prs`, or `milestone-to-pr`, or the user asks the parent to keep requirements and review while
-workers implement accepted work. Astra uses GPT-6.1 Sol at high; Fable uses
+workers implement accepted work. Astra uses GPT-6.2 Sol at high; Fable uses
 Opus 5; any other parent uses a native child on its own model. The active
 harness supplies agent mechanics. Workers implement, test, and repair code; the
 parent personally reviews every deliverable and changed code line, including
@@ -658,7 +636,7 @@ resume.
 
 Fresh-resumable is the default. When the caller explicitly requests parallel workers, `agent-delegate` creates a group directory and launches ordinary fresh-resumable child workers, then inspects repo state before reporting the combined result. Stateless one-shot is available only when explicitly requested and the selected CLI can honor it; Kimi always persists a session, even when its receipt is ignored. Explicit resume uses a same-runtime session id or prior run directory. Claude and Kimi resume use `-r <session_id>` from the original work root; Codex resume uses `codex exec resume <thread_id>` and never `--last`; Cursor Agent and Grok resume use `--resume <session_id>` and never latest-session selection; agy resume uses `--conversation <conversation_id>` and never `--continue`. The skill does not resume "latest" sessions, cross runtimes, or use external continuation controllers as a strategy.
 
-The user supplies enough information to resolve runtime, model/profile, and effort, or the skill asks once before invoking. A Codex lane accepts `sol`, `astra`, `luna`, and `terra` as the exact `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`, and `gpt-5.6-terra` choices; an omitted Codex model defaults to `gpt-6.1-sol`, and an omitted effort on that Sol lane defaults to `xhigh`. Runtime can be inferred from unambiguous model families such as `Luna`, `Terra`, `GPT6SOLXI`, `fugu`, or `fugu-ultra` for Codex, `Claude Fable 5.1` for Claude, `Cursor Agent composer 2.5` for Cursor Agent, `Grok Build` for Grok, `Kimi K3` for Kimi Code, or `Gemini` or `Argon` for the Antigravity CLI. Cursor Agent Composer resolves to `composer-2.5-fast`; natural Grok requests resolve to `grok-4.6`; bare Kimi resolves to `kimi-code/k3` at `max`; bare Gemini or Argon resolves to `gemini-4-argon` at `high`, the highest of its `low`, `medium`, and `high` levels. K3 advertises `low`, `high`, and `max`; an explicit `medium` or `xhigh` is preserved as a forced override. Exact model versions and profile names are preserved; there is no silent downgrade, provider switch, effort substitution, detached fallback, separate-worktree fallback, or ambiguous resume fallback.
+The user supplies enough information to resolve runtime, model/profile, and effort, or the skill asks once before invoking. A Codex lane accepts `sol`, `astra`, `luna`, and `terra` as the exact `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`, and `gpt-6.1-terra` choices; an omitted Codex model defaults to `gpt-6.2-sol`, and an omitted effort on that Sol lane defaults to `xhigh`. Runtime can be inferred from unambiguous model families such as `Luna`, `Terra`, `GPT6SOLXI`, `fugu`, or `fugu-ultra` for Codex, `Claude Fable 5.1` for Claude, `Cursor Agent composer 2.5` for Cursor Agent, `Grok Build` for Grok, `Kimi K3` for Kimi Code, or `Gemini`, `Carbon`, or `Argon` for the Antigravity CLI. Cursor Agent Composer resolves to `composer-2.5-fast`; natural Grok requests resolve to `grok-4.6`; bare Kimi resolves to `kimi-code/k3` at `max`; bare Gemini or Carbon resolves to `gemini-4-carbon` at `high` (explicit Argon resolves to `gemini-4-argon` at `high`), the highest of its `low`, `medium`, and `high` levels. K3 advertises `low`, `high`, and `max`; an explicit `medium` or `xhigh` is preserved as a forced override. Exact model versions and profile names are preserved; there is no silent downgrade, provider switch, effort substitution, detached fallback, separate-worktree fallback, or ambiguous resume fallback.
 
 Delegated children commonly take 5+ minutes; broad edits, verification, `xhigh`, `max`, or `ultra` can reasonably take 20-40 minutes. Poll live streams every few minutes, not every few seconds.
 
@@ -708,8 +686,8 @@ artifact has no observable done-state or defensible approved scope; the
 readiness gate is never waived.
 
 Execution resolves a worker profile before a lane. The fleet default is
-Codex `gpt-6.1-sol` at `xhigh`, with one-word swaps to Kimi (`kimi-code/k3`
-at `max`), Argon (`gemini-4-argon` at `high`), Grok (`grok-4.6`), Cursor (`composer-2.5-fast`), or Claude, and it
+Codex `gpt-6.2-sol` at `xhigh`, with one-word swaps to Kimi (`kimi-code/k3`
+at `max`), Carbon (`gemini-4-carbon` at `high`), Argon (`gemini-4-argon` at `high`), Grok (`grok-4.6`), Cursor (`composer-2.5-fast`), or Claude, and it
 covers every heavy role — implementation, research, verification, any
 requested cynical review, and the cold verifier. That profile runs on a native
 child when the host can reach the model in its child catalog, pin both the
@@ -739,7 +717,7 @@ gets a standard at-a-glance delivery report (PR, CI, accomplished, tested,
 reviewed, issues) at publication and again at merge-ready.
 
 `$conductor terra` remains the explicit external delivery shortcut. Its
-dedicated worktree, Codex `gpt-5.6-terra` at `xhigh`, three new clean external
+dedicated worktree, Codex `gpt-6.1-terra` at `xhigh`, three new clean external
 reviews, repair/re-review loop, PR publication, and PR follow-through are the
 point of that lane. Merely naming Terra in an ordinary conductor request does
 not activate it.
@@ -768,10 +746,10 @@ The user names the two participant identities. Native roles use only model
 capabilities the active host can confirm; an unavailable load-bearing exact
 identity selects the external lane. External shorthand follows the shared
 model resolver, preserves exact versions/profiles, and defaults an omitted
-external Codex model to `gpt-6.1-sol` and its omitted Sol effort to `xhigh`.
+external Codex model to `gpt-6.2-sol` and its omitted Sol effort to `xhigh`.
 Bare Kimi selects `kimi-code/k3` at `max`; natural Grok wording selects
-`grok-4.6` and keeps the explicit-effort requirement. Bare Gemini or Argon
-selects `gemini-4-argon` at `high`.
+`grok-4.6` and keeps the explicit-effort requirement. Bare Gemini or Carbon
+selects `gemini-4-carbon` at `high` (explicit Argon selects `gemini-4-argon` at `high`).
 
 External participants preserve event/final receipts; native participants
 preserve exact host child handles. Both remain read-only, and the parent checks
@@ -797,6 +775,10 @@ Use when the user wants a local artifact — an HTML report, screenshot set, ana
 When the user requests a stable URL, reuse its slug and entry path. The helper purges only the current upload's CDN URLs, versions changed preview images, and adds content versions to static media/document embeds to prevent reuse of old browser playback buffers. Headline and direct download URLs stay stable. Stable republishes require Zone: Cache Purge on the public domain's zone.
 
 Shares are unlisted but public: anyone with the URL can view them, so sensitive material stays off this lane. The secret env file at `~/.config/cf-share/env` holds the Cloudflare credentials; token scopes, file format, and setup live in the skill's `references/setup.md`. It is not for product content (`ps-content` CDN), app deployments, or claude.ai Artifacts.
+
+### `youtube-channel`
+
+Use when an agent should do something on Poker Skill's YouTube channel without the browser: upload a video unlisted for review, schedule or publish it on the owner's yes, change titles, descriptions, tags, privacy, languages, captions or playlists, read and answer comments, edit the channel page, or pull the channel's numbers. The bundled `scripts/yt.py` (standard library only) refreshes the channel's OAuth grant, runs YouTube's resumable upload, reads before every edit so an update changes only the fields asked for, and prints short summaries with `--json-out` for full responses; `raw` reaches any other method. The grant lives in the secrets repo; `references/setup.md` covers signing in again and other machines. It is not for YouTube ads, making the video itself, or what only YouTube Studio does (title and thumbnail A/B tests, dubs, end screens, cards, community posts).
 
 ### `cynical-code-review`
 
@@ -932,4 +914,4 @@ Examples:
 
 ### Codex model preference
 
-Default Codex to `gpt-6.1-sol` at `xhigh`. Bare `sol` selects GPT-6.1 Sol. Preserve explicit model versions and effort choices, including older Sol versions and Astra. The shared orchestration policy owns this preference; the deterministic resolver fills omitted choices without redirecting explicit selections.
+Default Codex to `gpt-6.2-sol` at `xhigh`. Bare `sol` selects GPT-6.2 Sol. Preserve explicit model versions and effort choices, including older Sol versions and Astra. The shared orchestration policy owns this preference; the deterministic resolver fills omitted choices without redirecting explicit selections.

@@ -10,9 +10,9 @@ implementation, proof, and review reading on the selected model and effort.
 The cost rule is about pinning, not about transport. A native child inherits
 the parent's model and thinking level unless the dispatch pins them, so an
 unpinned native worker may not use the selected fleet profile. A pinned one bills its own model. Pin the profile or
-take the external lane; never route bulk work to an unpinned native child. When
-the fleet profile is the parent's own, the inherited native child already carries
-it and counts as pinned for every rule in this skill.
+take the external lane; never route bulk work to an unpinned native child, even
+when the fleet profile matches the parent's own: stating both values is what
+makes the setting a choice.
 
 Take the native lane when all four hold:
 
@@ -84,8 +84,9 @@ small chat-only dependency, and `"all"` only when the whole conversation is
 load-bearing. Omitting it is not the same as `"none"` — the current default is
 full inheritance, which is the wrong context and the wrong bill for a phase
 worker. In Claude, a clean named subagent is distinct from an explicit full
-conversation fork, and that fork also forces the parent's model, so it is never
-the way to pin a different worker profile; a skill declared with `context: fork` is an
+conversation fork. A fork on either host takes the parent's model and thinking
+level and can't be lowered, so it is chosen knowing it runs at that setting and
+is never the way to pin a different worker profile; a skill declared with `context: fork` is an
 isolated clean subagent context, not full inheritance. In Prime Agent every
 child is clean and no fork exists, so a load-bearing recent decision must be
 written into the brief.
@@ -103,19 +104,13 @@ thinking level, durability, isolation, and receipts. Resolve it before choosing
 transport, and carry the same model and thinking level across whichever lane you
 choose — the fleet is defined by that profile, not by the runtime that hosts it.
 
-When the parent is a model this repo does not name and the user names no
-provider, the fleet profile is the parent's own model and thinking level.
+When the user names no provider, choose the fleet profile with `$model-routing`.
 
-The user supplies the runtime and normally the thinking level plus a
-model/profile outside the defaults. When the fleet is Codex and the model is
-omitted, use `gpt-6.1-sol`; when that Sol lane also omits the level, use
-`xhigh`. When it is Kimi, use `kimi-code/k3` and default an omitted level to
-`max`. When it is agy, use `gemini-4-argon` and default an omitted level to
-`high`. For Codex, accept `sol`, `astra`, `luna`, and `terra` as
-`gpt-6.1-sol`, `gpt-6-astra`,
-`gpt-6-luna`, and `gpt-5.6-terra`. Ask one consolidated question for other
-missing execution values. For a parent this repo names, the default fleet is
-GPT-6.1 Sol at xhigh; do not assume it is cheaper than the parent. Announce the
+With no model or level named, choose both with `$model-routing`. Kimi and agy lanes keep their harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`). For Codex, accept `sol`, `astra`, `luna`, and `terra` as
+`gpt-6.2-sol`, `gpt-6.2-astra`,
+`gpt-6-luna`, and `gpt-6.1-terra`. Ask one consolidated question for other
+missing execution values. Do not assume the fleet's model is cheaper than the
+parent. Announce the
 raw-to-resolved model mapping and the selected lane before
 the first launch, per agent-delegate's resolution doctrine. Do not silently
 change runtime, model, or thinking level mid-run; if a worker model is clearly

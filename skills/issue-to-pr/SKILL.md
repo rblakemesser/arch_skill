@@ -17,7 +17,7 @@ collaborator: it writes the plan with the coordinator and takes the early PR
 review rounds. The final is the ultimate check: it reads the written-up plan
 once before anyone builds and reviews the PR once at the end. The user names
 the seats at invocation, for example "primary Sol xhigh, final Pro"; with
-none named, GPT-6 Astra Pro holds both. The coordinator's judgment carries
+none named, GPT-6 Astra Pro holds both (owner direction, 2026-09-30: a ChatGPT consultation, and Astra Pro stays Astra Pro wherever it is specified). The coordinator's judgment carries
 the work between them.
 
 Apply `$delegated-implementation` throughout the work: delegate code,
@@ -170,7 +170,7 @@ before the first consultation of a run, and again if the user renames a
 seat. It says how to reach each seat: Pro through `$chatgpt-web` with
 `$browseros`, literal `Pro` selected in the model picker of the `Chat`
 surface and read back from the page before every Send, in the consultation
-profiles only (the BrowserOS profiles labeled `Pro 1`, `Pro2`, and so on),
+profiles only (the BrowserOS neo profiles labeled `Pro 1`, `Pro2`, and so on),
 never the `Work` profile, with `$chatgpt-web`'s rate-limit and
 account-switching rules. Those profile labels name browser profiles; being
 in one never makes a review a Pro review. For any other model, that reference's
@@ -191,7 +191,7 @@ entry, not a separate tracking system.
 
 ## Browser pages
 
-Many runs of this skill share one BrowserOS at the same time, so pages a run
+Many runs of this skill share one BrowserOS neo at the same time, so pages a run
 leaves open pile up in the user's browser. Each page a run opens is that
 run's to close. Note each one in the worklog as it opens, the way
 `$browseros` tracks task-created pages.

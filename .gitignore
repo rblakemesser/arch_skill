@@ -1,7 +1,6 @@
 .env
 gemini/
 .arch_skill/arch-epic/
-.code-review-graph/
 .codex/*-state*.json
 .claude/arch_skill/
 __pycache__/
@@ -9,3 +8,6 @@ __pycache__/
 
 # Generated skill build output (pruned on install)
 skills/*/build/
+
+# Hill-climb test lab batch results
+evals/hill-climb/results/

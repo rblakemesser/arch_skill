@@ -7,9 +7,9 @@ capture; it does not decide the worker's role, decompose the task, or integrate
 the result.
 
 Use it to resolve what the user meant by "Claude", "Codex",
-"Cursor Agent", "Grok", "Kimi", "fable 5.1 high", "opus high", "gpt-6.1-sol xhigh",
+"Cursor Agent", "Grok", "Kimi", "fable 5.1 high", "opus high", "gpt-6.2-sol xhigh",
 "luna xhigh", "terra high", "fugu high", "fugu-ultra xhigh",
-"composer-2.5-fast", "grok-4.6", "kimi k3", "argon high", "gemini flash", or
+"composer-2.5-fast", "grok-4.6", "kimi k3", "carbon high", "argon high", "gemini flash", or
 similar phrasing, and to run the
 selected worker subprocess or explicit parallel group of worker subprocesses.
 Fresh-resumable is the default: new children start cold but capture a session
@@ -34,12 +34,10 @@ Every delegation child needs:
 - `runtime` - `claude`, `codex`, `agent`, `grok`, `kimi`, or `agy`
 - `model` - the runnable CLI model identifier or Codex profile name, or the
   previous session model/profile when a resume intentionally reuses it.
-  An omitted model on a Codex lane resolves to `gpt-6.1-sol`; an omitted model
-  on a Kimi lane resolves to `kimi-code/k3`; an omitted model on an agy lane
-  resolves to `gemini-4-argon`.
 - `effort` - the reasoning effort level, or the previous session effort when a
-  resume intentionally reuses it. GPT-6.1 Sol defaults an omitted effort to
-  `xhigh`; Kimi K3 defaults one to `max`; agy defaults one to `high`.
+  resume intentionally reuses it.
+
+With no model or level named, choose both with `$model-routing`. Kimi and agy lanes keep their harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`).
 
 Resume mode also needs either:
 
@@ -50,14 +48,12 @@ Resume mode also needs either:
 - `run_dir` - a previous `agent-delegate` run directory containing
   `session_id.txt` and `execution.json`
 
-If any required value is missing or ambiguous after applying the Codex
-model/Sol-effort defaults and the Kimi and agy defaults, ask one consolidated
-question before invoking:
+If any required value is still missing or ambiguous after that, ask one
+consolidated question before invoking:
 
 ```text
-I need the delegate runtime, any non-default effort, a model/profile outside
-the Codex, Kimi, and agy defaults when applicable, and the resume handle before
-invoking an external agent. The delegate runs as a foreground subprocess, can
+I need the delegate runtime and the resume handle before invoking an external
+agent. The delegate runs as a foreground subprocess, can
 edit the shared worktree, and can spend real model budget. What should I use?
 ```
 
@@ -100,7 +96,7 @@ skill.
 Infer runtime only when the user's wording makes it unambiguous:
 
 - `codex`, `openai`, `gpt`, `gbt`, `astra`, `luna`, `terra`,
-  `gpt-6.1-sol`, `gpt-6-luna`, `gpt-5.6-terra`, `GPT6SOLXI`,
+  `gpt-6.2-sol`, `gpt-6-luna`, `gpt-6.1-terra`, `GPT6SOLXI`,
   `GPT6LUNAXI`, `GPT56TERRAXI`, `gpt-5.3-codex`, `fugu high`, or
   `fugu-ultra xhigh` implies `runtime=codex`.
 - `claude fable`, `fable`, `claude opus`, or `opus` implies
@@ -115,8 +111,8 @@ Infer runtime only when the user's wording makes it unambiguous:
 - `kimi`, `kimi code`, `kimi k3`, `k3`, or `moonshot` implies `runtime=kimi`.
   An omitted Kimi model resolves to `kimi-code/k3`; an omitted Kimi effort
   resolves to `max` and is reported as a model default.
-- `agy`, `antigravity`, `gemini`, `argon`, or an exact `gemini-*` id implies
-  `runtime=agy`. An omitted agy model resolves to `gemini-4-argon`; an omitted
+- `agy`, `antigravity`, `gemini`, `carbon`, `argon`, or an exact `gemini-*` id implies
+  `runtime=agy`. An omitted agy model resolves to `gemini-4-carbon`; an omitted
   agy effort resolves to `high` and is reported as a preference default.
   "Antigravity agent" names agy, not Cursor Agent; only the word `cursor`
   selects Cursor Agent beside an agy word, and that phrase then fails as mixed.
@@ -129,43 +125,33 @@ Infer runtime only when the user's wording makes it unambiguous:
   Claude, Cursor Agent, or each other, fail loud instead of choosing a side.
   `agy opus` fails this way even though agy's own catalog lists Claude Opus.
 - If the user names only an effort level, such as "xhigh", ask for runtime.
-  If the answer is Codex and still omits a model, use `gpt-6.1-sol`.
+  If the answer is Codex and still omits a model, choose it with
+  `$model-routing`.
 - If the user says only "delegate this" or "have another agent do this", ask
-  for runtime; ask for effort or a model/profile only when the selected lane
-  falls outside the Sol, Kimi, and agy defaults. Omitted Sol effort is the
-  deliberate `xhigh` preference default; omitted Kimi effort is the deliberate
-  `max` model default; omitted agy effort is the deliberate `high` preference
-  default.
+  for runtime, and choose the model and level with `$model-routing`. Omitted
+  Kimi effort is the deliberate `max` model default; omitted agy effort is the
+  deliberate `high` preference default.
 
-The defaults are deliberately narrow: when the lane is Codex and no model or
-profile is named, use `gpt-6.1-sol`; when a Sol lane omits effort, use `xhigh`
-with `effort_source=preference_default`; when the lane is Kimi, use
-`kimi-code/k3` and default an omitted effort to `max`; when the lane is agy,
-use `gemini-4-argon` and default an omitted effort to `high` with
-`effort_source=preference_default`. Do not default the runtime itself, and do
-not invent defaults for Claude, Cursor Agent, Grok, other Codex models, or Fugu
-profiles.
+With no model or level named, choose both with `$model-routing`. Kimi and agy lanes keep their harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`). When a caller passes neither on a Codex lane, the resolver's last resort on a Codex lane is `gpt-6.2-sol` at `xhigh`, reported with `model_source=default` and `effort_source=preference_default`. Do not default the runtime itself.
 
 ## Model Phrase Resolution
 
-Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: default omitted Codex models and bare `sol` to `gpt-6.1-sol` at `xhigh`. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.
+Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: `$model-routing` chooses for a Codex lane, and bare `sol` means the newest Sol. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.
 
 Treat model text as intent, not a loose alias:
 
 - Accept `sol`, `astra`, `luna`, and `terra` as Codex choices. They resolve to
-  `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`, and `gpt-5.6-terra`; compact forms such as
+  `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`, and `gpt-6.1-terra`; compact forms such as
   `GPT6LUNAXI` and `GPT56TERRAXI` preserve the named variant and imply
-  `xhigh`. If a Codex lane names no model or profile, resolve it to
-  `gpt-6.1-sol` and report that the model came from the default. If the
-  resulting Sol lane names no effort, resolve it to `xhigh` and report
-  `effort_source=preference_default`.
+  `xhigh`. With no model or level named, choose both with `$model-routing`;
+  the resolver's last resort on a Codex lane is `gpt-6.2-sol` at `xhigh`, reported with `model_source=default` and `effort_source=preference_default`.
 - Preserve model family and numeric version exactly. `gpt-6-luna` may normalize to
-  `gpt-6-luna`; it must not become `gpt-6.1-sol`, `gpt-5.4`, or `gpt-5.5`. `fable 5.1` may normalize to
+  `gpt-6-luna`; it must not become `gpt-6.2-sol`, `gpt-5.4`, or `gpt-5.5`. `fable 5.1` may normalize to
   `claude-fable-5-1`, and `opus 4.7` may normalize to `claude-opus-4-7`, and `opus 5.5` to `claude-opus-5-5`;
   neither may become another Claude family or version.
 - If the user says `gpt 5.4`, `gpt 5.5`, or a variant of either while choosing
   a model, do not execute it. Say that the old model is blocked and ask whether
-  they meant `gpt-6.1-sol`. This is an intent check, not an alias rule: do not
+  they meant `gpt-6.2-sol`. This is an intent check, not an alias rule: do not
   rewrite the version yourself.
 - For ordinary Codex model ids, inspect `codex debug models` when needed and
   choose an available identifier with the same family and exact version. For
@@ -192,21 +178,22 @@ Treat model text as intent, not a loose alias:
   auto-resolve older Kimi-for-coding/K2.7 aliases in this K3 contract, and do
   not pass another provider's model id to Kimi. When availability matters,
   inspect the top-level `.models` keys from `kimi provider list --json`.
-- For agy, bare `agy`, `antigravity`, `gemini`, and `argon`, natural
-  `gemini 4 argon`, and the exact id `gemini-4-argon` resolve to
+- For agy, bare `agy`, `antigravity`, `gemini`, and `carbon`, natural
+  `gemini 4 carbon`, and the exact id `gemini-4-carbon` resolve to
+  `gemini-4-carbon`. `argon`, `gemini 4 argon`, and `gemini-4-argon` resolve to
   `gemini-4-argon`. `gemini flash`, `gemini 3.8 flash`, or `gemini-3.8-flash`
   resolves to `gemini-3.8-flash`, and only when Flash is named. A baked effort
-  suffix such as `gemini-4-argon-medium` reads as model `gemini-4-argon` plus
-  effort `medium`. A natural version the catalog does not have, such as `gemini 4.5 argon`, `argon 4.5`, or `gemini 3 flash`, or a Gemini version with neither
-  Argon nor Flash, such as `gemini 2.5 pro`, fails; never rewrite it. Only
+  suffix such as `gemini-4-carbon-medium` reads as model `gemini-4-carbon` plus
+  effort `medium`. A natural version the catalog does not have, such as `gemini 4.5 carbon`, `gemini 4.5 argon`, or `gemini 3 flash`, or a Gemini version with neither
+  Carbon, Argon, nor Flash, such as `gemini 2.5 pro`, fails; never rewrite it. Only
   Gemini models run through agy: its catalog also lists Claude Opus 5.5,
   Claude Sonnet 5.5, and GPT-OSS, but Opus stays on Claude Code and this
   doctrine routes neither Sonnet nor GPT-OSS. Before the first agy launch, run `agy models`. If it says to sign in, stop and
   report that agy is signed out: a signed-out headless agy run opens the
   Google sign-in page in the user's browser. Each model line is `<id-with-effort-suffix>\t<display name>`,
   and the base id is the id without its `-low`, `-medium`, or `-high` suffix.
-  Argon needs a Google AI Ultra sign-in, so a machine without one will not
-  list it. If the catalog lists models but not the requested one, fail and
+  Carbon and Argon need a Google AI Ultra sign-in, so a machine without one will not
+  list them. If the catalog lists models but not the requested one, fail and
   name the sign-in as the likely cause; never substitute Flash or another
   provider.
 - Do not run paid trial prompts to discover whether a Claude model exists. Use
@@ -216,18 +203,18 @@ Always announce the raw-to-resolved mapping before execution:
 
 ```text
 Claude Fable 5.1 high -> runtime=claude, model=claude-fable-5-1, effort=high
-Claude Opus 4.7 xhigh -> runtime=claude, model=claude-opus-4-7, effort=xhigh
 Claude Opus 5.5 high -> runtime=claude, model=claude-opus-5-5, effort=high
-Codex -> runtime=codex, model=gpt-6.1-sol, effort=xhigh, model_source=default, effort_source=preference_default
-Codex high -> runtime=codex, model=gpt-6.1-sol, effort=high, model_source=default
+Codex -> runtime=codex, model=gpt-6.2-sol, effort=xhigh, model_source=default, effort_source=preference_default
+Codex high -> runtime=codex, model=gpt-6.2-sol, effort=high, model_source=default
 Luna xhigh -> runtime=codex, model=gpt-6-luna, effort=xhigh
-Terra high -> runtime=codex, model=gpt-5.6-terra, effort=high
+Terra high -> runtime=codex, model=gpt-6.1-terra, effort=high
 Fugu Ultra xhigh -> runtime=codex, model=fugu-ultra, codex_profile=fugu-ultra, effort=xhigh
 Grok Build high -> runtime=grok, model=grok-4.6, effort=high
 Kimi K3 high -> runtime=kimi, model=kimi-code/k3, effort=high
 Kimi -> runtime=kimi, model=kimi-code/k3, effort=max, effort_source=model_default
+Carbon high -> runtime=agy, model=gemini-4-carbon, effort=high
 Argon high -> runtime=agy, model=gemini-4-argon, effort=high
-Gemini -> runtime=agy, model=gemini-4-argon, effort=high, model_source=default, effort_source=preference_default
+Gemini -> runtime=agy, model=gemini-4-carbon, effort=high, model_source=default, effort_source=preference_default
 Gemini Flash medium -> runtime=agy, model=gemini-3.8-flash, effort=medium
 agy opus high -> fail: names Claude and agy; Opus runs through Claude Code
 ```
@@ -249,8 +236,8 @@ verification, blockers, session metadata, and run directories.
 
 - Claude accepts `low`, `medium`, `high`, `xhigh`, and `max` via `--effort`.
 - For ordinary Codex model ids, pass effort as
-  `-c model_reasoning_effort='"<level>"'`. GPT-6.1 Sol uses `xhigh` when the
-  effort is omitted; preserve any explicit supported effort instead.
+  `-c model_reasoning_effort='"<level>"'`. Preserve any explicit supported
+  effort.
 - For Fugu profiles, use `-p fugu` or `-p fugu-ultra`. Omit `-c` when using
   the profile default (`fugu` defaults to `high`; `fugu-ultra` defaults to
   `xhigh`). Add `-c model_reasoning_effort='"<level>"'` only when the user
@@ -270,16 +257,15 @@ verification, blockers, session metadata, and run directories.
   launch; agy's generic help lists more effort words, but its catalog offers
   only those three per Gemini model. Pass the base id with `--model` and the
   effort with `--effort`, even when the user named a baked id such as
-  `gemini-4-argon-high`.
+  `gemini-4-carbon-high`.
 - Cursor Agent does not expose a separate `--effort` flag in the local CLI.
   Store effort as `encoded-in-model` and pass only
   `--model "composer-2.5-fast"`.
 - For ordinary Codex model ids, confirm the selected model supports the
   requested effort when `codex debug models` is needed for model resolution.
   `codex debug models` does not prove whether local Fugu profiles exist.
-- Outside the Sol, Kimi, and agy defaults, if a required effort is missing or
-  the selected model does not support it, ask. Sol defaults an omitted effort
-  to `xhigh`; Kimi defaults one to `max`; agy defaults one to `high`.
+- If the selected model does not support the chosen effort, ask. Kimi defaults
+  an omitted effort to `max`; agy defaults one to `high`.
 - A caller rule like "copywriting always xhigh" is execution intent from the
   caller. Apply it only to the delegated turn it clearly controls; do not add a
   built-in task taxonomy inside this skill.
@@ -462,6 +448,7 @@ codex exec resume "<thread_id>" \
   --disable codex_hooks \
   --dangerously-bypass-approvals-and-sandbox \
   --skip-git-repo-check \
+  <codex_model_or_profile_flags> \
   --json \
   -o "$FINAL_PATH" \
   < "$PROMPT_PATH" \
@@ -472,13 +459,14 @@ codex exec resume "<thread_id>" \
 `codex exec resume` carries the working directory from the original session.
 Do not pass `-C` / `--cd` on resume.
 
-Omit model/profile and effort config to reuse the session's execution choice.
-If the caller explicitly requires a model/profile or effort change on resume,
-announce that mapping and add the matching flags:
-
-```bash
-  <codex_model_or_profile_flags> \
-```
+Pass the same model/profile and effort flags the thread started with. A
+resume does not carry them over: without them, the resumed turn runs on the
+config's default model and effort, so a thread started on GPT-6.2 Astra or at
+low effort silently comes back on the default Sol at its default effort.
+After the run, check the resumed turn's model and effort in the rollout's
+`turn_context` before trusting the result. If the caller explicitly requires
+a model/profile or effort change on resume, announce that mapping and pass
+the new flags instead.
 
 Do not use `--last`; resume must name the exact `thread_id`.
 

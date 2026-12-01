@@ -23,7 +23,10 @@ satisfied, the verdict is `fail` with specific reasons. The second and third
 bounded follow-ups in the same consult line resume the exact reviewer by
 default. A fourth turn rotates to a new clean reviewer unless the user asks to
 continue. A new independent gate always starts a new clean reviewer rather
-than resuming convenient history.
+than resuming convenient history. Those follow-ups are for questions about the
+review, not a way to keep reviewing: a `fail` gets one round of fixes, which you
+check yourself, unless the user named a number of rounds (the shared policy's
+"Reviews stop at the rounds asked for").
 
 The parent dispatches native children or external sessions directly. Do not
 add a universal runner, controller, state machine, or harness for this skill.
@@ -41,7 +44,7 @@ add a universal runner, controller, state machine, or harness for this skill.
 - "Use Cursor Agent Composer 2.5 Fast for a cold read of this artifact."
 - "Use Grok Build for an external fresh consult on this implementation claim."
 - "Use Kimi K3 for a cold read and keep the exact review session receipt."
-- "Fresh consult with Gemini 4 Argon on whether this migration plan is
+- "Fresh consult with Gemini 4 Carbon on whether this migration plan is
   complete."
 - Another skill needs an independent read before deciding whether to proceed.
 
@@ -100,10 +103,10 @@ add a universal runner, controller, state machine, or harness for this skill.
   and Fugu profiles; Claude Code runs supported Claude models; Cursor Agent
   runs `composer-2.5-fast`; natural Grok wording resolves to `grok-4.6`; Kimi
   runs `kimi-code/k3` and defaults an omitted effort to `max`; the Antigravity
-  CLI (`agy`) runs only Gemini models, defaults to `gemini-4-argon` at `high`,
-  and runs `gemini-3.8-flash` only when Flash is named. An omitted external
-  Codex model defaults to `gpt-6.1-sol`, and an omitted effort on that Sol lane
-  defaults to `xhigh`. Preserve explicitly named legacy Grok ids exactly. Never
+  CLI (`agy`) runs only Gemini models, defaults to `gemini-4-carbon` at `high`,
+  and runs `gemini-3.8-flash` only when Flash is named. With no model or
+  level named, choose both with `$model-routing`; Kimi and agy lanes keep the
+  harness defaults above. Preserve explicitly named legacy Grok ids exactly. Never
   silently substitute a nearby model or cross runtimes.
 - Use bounded continuity by default: turn 1 is a new clean reviewer, turns 2
   and 3 resume the exact healthy same-line reviewer, and turn 4 starts clean
@@ -115,7 +118,8 @@ add a universal runner, controller, state machine, or harness for this skill.
   even when an older reviewer handle is convenient.
 - The parent owns external topology, the concurrency budget, evidence
   spot-checking, and synthesis. Every reviewer prompt lets the reviewer use its
-  own native sub-agents on its own host and forbids starting external agents.
+  own native sub-agents on its own host to gather, and forbids starting
+  another reviewer or any external agent.
 - For external consults, preserve the existing namespaced chain directories,
   per-turn receipts, event streams, final output, execution metadata, and exact
   session handles described in the invocation reference.

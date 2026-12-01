@@ -7,7 +7,9 @@ Claude Code, Gemini CLI, and the Antigravity CLI (`agy`).
 
 ## Build And Verify
 
-- After skill package changes under `skills/`, run `npx skills add . --list`.
+- After skill package changes under `skills/`, run `npx skills add . --list`
+  and confirm each changed skill is listed with its description. (`npx skills
+  check` updates globally installed skills; it does not check this repo.)
 - Use `make verify_install` only when you intentionally changed or want to
   validate the installed skill surface.
 - If you change install behavior, also verify the affected paths and commands
@@ -15,19 +17,6 @@ Claude Code, Gemini CLI, and the Antigravity CLI (`agy`).
 - If you change only doctrine or docs, re-read the edited files and verify any
   commands or paths you added with `rg`. Do not imply that code verification
   ran when it did not.
-
-## Code Review Graph
-
-- `make crg-setup` installs the `code-review-graph` CLI and builds this repo's
-  local structural graph. Normal skill installation does not rebuild it.
-- Use the graph for unfamiliar-area orientation, multi-hop change impact, and
-  duplicate-pattern searches. Use `rg` for one exact identifier.
-- Each Git worktree owns its own graph. Never copy or share
-  `.code-review-graph/` between worktrees.
-- Project hooks start a complete build in the background when a checkout lacks
-  `.code-review-graph/.baseline-v1.complete`. They run incremental updates only
-  after that baseline exists. Run `make crg-setup` for a foreground repair.
-- If CRG is unavailable, say so and continue with normal repository search.
 
 ## Definition Of Done
 
@@ -82,15 +71,15 @@ Claude Code, Gemini CLI, and the Antigravity CLI (`agy`).
   tests that read `skills/<slug>/SKILL.md`, skill reference docs, prompt
   doctrine, or usage docs only to assert phrase or regex presence/absence.
   Test deterministic behavior, schemas, package shape, install inventory,
-  helper scripts, and runtime output instead; use `npx skills add . --list` plus
-  review for doctrine quality.
+  helper scripts, and runtime output instead; use `npx skills add . --list`
+  plus review for doctrine quality.
 - Keep changes in the smallest owning surface: reusable workflow doctrine in
   `skills/`, install behavior and stale-surface cleanup in `Makefile`, and
   deeper reference material in `docs/`.
 
 ## Skill Routing
 
-- Default Codex to `gpt-6.1-sol` at `xhigh`. Bare `sol` selects that model;
+- Default Codex to `gpt-6.2-sol` at `xhigh`. Bare `sol` selects that model;
   preserve explicit model versions and effort choices.
 - Elective lifecycles, persistent loops, and specialist reviews run only when
   explicitly selected or required by binding task instructions. Ordinary bug
@@ -103,10 +92,10 @@ Claude Code, Gemini CLI, and the Antigravity CLI (`agy`).
   it owns native/Prime/external behavior and task-resource cleanup.
 - Use `$skill-authoring` for skill packages, `$agents-md-authoring` for
   AGENTS files, and `$prompt-authoring` for actual model-facing prompts.
-- Use `$browseros` before BrowserOS calls; Codex CLI browser work uses only
-  BrowserOS and existing windows. Never take the user's foreground focus: a
-  hidden page that will not render or respond gets focus emulation, not a tab
-  or window activation. Keep verifying the target profile and window.
+- Use `$browseros` before any browser call; agent browser work uses only
+  BrowserOS neo (the `browseros-neo` MCP server), with the installed
+  `browseros-neo` skill for its tools. Never take the user's foreground
+  focus, and keep verifying the bound profile with `browser_target` `get`.
 - Use `$herdr` for requested live Herdr control and `$herdr-helper` for
   cross-session migration. Use `$agent-history` for past session evidence,
   never as the default for live status or streaming.

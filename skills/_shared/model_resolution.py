@@ -23,14 +23,15 @@ from typing import Any
 
 VALID_RUNTIMES = {"agent", "agy", "claude", "codex", "grok", "kimi"}
 VALID_EFFORTS = {"low", "medium", "high", "xhigh", "max", "ultra"}
-PREFERRED_CODEX_MODEL = "gpt-6.1-sol"
+PREFERRED_CODEX_MODEL = "gpt-6.2-sol"
 PREFERRED_CODEX_EFFORT = "xhigh"
 PREFERRED_GROK_MODEL = "grok-4.6"
 PREFERRED_KIMI_MODEL = "kimi-code/k3"
 KIMI_DEFAULT_EFFORT = "max"
 KIMI_EFFORT_ENV = "KIMI_MODEL_THINKING_EFFORT"
 KIMI_NO_AUTO_UPDATE_ENV = "KIMI_CODE_NO_AUTO_UPDATE"
-PREFERRED_AGY_MODEL = "gemini-4-argon"
+PREFERRED_AGY_MODEL = "gemini-4-carbon"
+AGY_ARGON_MODEL = "gemini-4-argon"
 AGY_FLASH_MODEL = "gemini-3.8-flash"
 PREFERRED_AGY_EFFORT = "high"
 # Every scripted agy launch streams events, waits for the whole turn (older
@@ -45,9 +46,18 @@ AGY_HEADLESS_ARGS = (
 )
 CODEX_6_VARIANTS = ("sol", "luna")
 CODEX_56_VARIANTS = ("terra",)
+CODEX_BARE_MODELS = {
+    "sol": PREFERRED_CODEX_MODEL,
+    "luna": "gpt-6-luna",
+    "terra": "gpt-6.1-terra",
+}
+# The newest of each family. A Codex whose bundled catalog predates a release, or
+# that cannot refresh its catalog, omits it, so these are a floor for bare family
+# names and resolve even when discovery does not list them.
+CODEX_NEWEST_KNOWN_MODELS = frozenset({PREFERRED_CODEX_MODEL, "gpt-6.2-astra"})
 BLOCKED_CODEX_MODELS = frozenset({"gpt-5.4", "gpt-5.5"})
 
-_CLAUDE_FAMILIES = {"fable", "opus"}
+_CLAUDE_FAMILIES = {"fable", "opus", "sonnet"}
 _CODEX_6_VARIANT_PATTERN = "|".join(CODEX_6_VARIANTS)
 _CODEX_56_VARIANT_PATTERN = "|".join(CODEX_56_VARIANTS)
 _CODEX_VARIANT_PATTERN = "|".join((*CODEX_6_VARIANTS, *CODEX_56_VARIANTS))
@@ -93,17 +103,27 @@ _FUGU_PROFILE_DEFAULT_EFFORTS = {
     "fugu": "high",
     "fugu-ultra": "xhigh",
 }
-_CODEX_ULTRA_MODELS = {"gpt-6-astra", "gpt-6-sol", "gpt-5.6-terra"}
+_CODEX_ULTRA_MODELS = {
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6.1-sol",
+    "gpt-5.6-terra",
+    "gpt-6.1-terra",
+}
 _CLAUDE_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 _KIMI_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 _AGY_EFFORTS = {"low", "medium", "high"}
-_AGY_KEYWORD_RE = re.compile(r"\b(agy|antigravity|gemini|argon)\b", re.IGNORECASE)
+_AGY_KEYWORD_RE = re.compile(
+    r"\b(agy|antigravity|gemini|carbon|argon)\b", re.IGNORECASE
+)
 _AGY_SLUG_RE = re.compile(r"\bgemini-\d[a-z0-9.]*(?:-[a-z0-9.]+)+\b", re.IGNORECASE)
 _AGY_EFFORT_SUFFIX_RE = re.compile(
     r"-(?:none|minimal|low|medium|high|xhigh|max|ultra)$", re.IGNORECASE
 )
 _AGY_NATURAL_RE = re.compile(
-    r"\b(?:gemini[\s_]*(?P<version>\d+(?:\.\d+)?)?[\s_]*)?(?P<family>argon|flash)\b"
+    r"\b(?:gemini[\s_]*(?P<version>\d+(?:\.\d+)?)?[\s_]*)?(?P<family>carbon|argon|flash)\b"
     r"(?:[\s_-]*v?(?P<post_version>\d+(?:\.\d+)?)\b)?",
     re.IGNORECASE,
 )
@@ -114,7 +134,8 @@ _AGY_OTHER_FAMILY_RE = re.compile(
 _AGY_UNSUPPORTED_EFFORT_RE = re.compile(r"\b(none|minimal|off)\b", re.IGNORECASE)
 _AGY_SIGN_IN_RE = re.compile(r"sign[\s-]*in|log[\s-]*in|authenticat", re.IGNORECASE)
 _AGY_NATURAL_MODELS = {
-    "argon": ("4", PREFERRED_AGY_MODEL),
+    "carbon": ("4", PREFERRED_AGY_MODEL),
+    "argon": ("4", AGY_ARGON_MODEL),
     "flash": ("3.8", AGY_FLASH_MODEL),
 }
 _CLAUDE_FAMILY_RE = re.compile(
@@ -418,12 +439,13 @@ def resolve_execution_phrase(
     - "GPT6SOLXI" -> codex / gpt-6-sol / xhigh
     - "GPT61SOLXI" -> codex / gpt-6.1-sol / xhigh
     - "Sol 6.1 high" -> codex / gpt-6.1-sol / high
-    - "codex" -> codex / gpt-6.1-sol / xhigh
-    - "sol" -> codex / gpt-6.1-sol / xhigh
-    - "astra" -> codex / gpt-6-astra / xhigh
+    - "codex" -> codex / gpt-6.2-sol / xhigh
+    - "sol" -> codex / gpt-6.2-sol / xhigh
+    - "astra" -> codex / gpt-6.2-astra / xhigh
     - "luna xhigh" -> codex / gpt-6-luna / xhigh
+    - "terra xhigh" -> codex / gpt-6.1-terra / xhigh
     - "GPT56TERRAXI" -> codex / gpt-5.6-terra / xhigh
-    - "codex high" -> codex / gpt-6.1-sol / high
+    - "codex high" -> codex / gpt-6.2-sol / high
     - "Fugu high" -> codex / profile fugu / high
     - "Fugu Ultra xhigh" -> codex / profile fugu-ultra / xhigh
     - "cursor agent composer-2.5-fast" -> agent / composer-2.5-fast / encoded-in-model
@@ -432,6 +454,9 @@ def resolve_execution_phrase(
     - "grok composer 2.5 high" -> grok / grok-composer-2.5-fast / high
     - "kimi k3" -> kimi / kimi-code/k3 / max
     - "kimi-code/k3 xhigh" -> kimi / kimi-code/k3 / xhigh
+    - "carbon" -> agy / gemini-4-carbon / high
+    - "gemini 4 carbon medium" -> agy / gemini-4-carbon / medium
+    - "gemini-4-carbon-low" -> agy / gemini-4-carbon / low
     - "argon" -> agy / gemini-4-argon / high
     - "gemini 4 argon medium" -> agy / gemini-4-argon / medium
     - "gemini-4-argon-low" -> agy / gemini-4-argon / low
@@ -483,7 +508,7 @@ def resolve_execution_phrase(
     if (
         effort is None
         and runtime == "codex"
-        and model in {PREFERRED_CODEX_MODEL, "gpt-6-astra", "gpt-6-sol"}
+        and model in {PREFERRED_CODEX_MODEL, "gpt-6.2-astra", "gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol"}
     ):
         effort = PREFERRED_CODEX_EFFORT
         effort_source = "preference_default"
@@ -756,6 +781,8 @@ def _resolve_codex_model(
     candidate = _extract_fugu_model_candidate(raw.lower())
     if candidate is not None:
         return candidate, "codex_profile"
+    if codex_models is None:
+        codex_models = discover_codex_models()
 
     match = _CODEX_FAMILY_RE.search(raw)
     compact_variant = _CODEX_56_COMPACT_RE.search(raw)
@@ -785,24 +812,30 @@ def _resolve_codex_model(
         if suffix_words:
             candidate += "-" + "-".join(word.lower() for word in suffix_words)
     elif re.search(r"\bastra\b", raw, re.IGNORECASE):
-        candidate = "gpt-6-astra"
+        candidate = _newest_codex_model("astra", "gpt-6.2-astra", codex_models)
     elif sol_version:
         candidate = f"gpt-{sol_version.group('version')}-sol"
     elif bare_variant:
-        variant = bare_variant.group("variant").lower()
-        candidate = (
-            PREFERRED_CODEX_MODEL
-            if variant == "sol"
-            else f"gpt-6-{variant}"
-            if variant in CODEX_6_VARIANTS
-            else f"gpt-5.6-{variant}"
-        )
+        family = bare_variant.group("variant").lower()
+        candidate = _newest_codex_model(family, CODEX_BARE_MODELS[family], codex_models)
     else:
-        candidate = PREFERRED_CODEX_MODEL
+        candidate = _newest_codex_model("sol", PREFERRED_CODEX_MODEL, codex_models)
         model_source = "default"
 
     resolved = _resolve_codex_candidate(raw, candidate, codex_models=codex_models)
     return resolved, model_source
+
+
+def _newest_codex_model(family: str, fallback: str, models: list[str]) -> str:
+    """A bare family name means its newest runnable version, never below a newest-known fallback."""
+    versions = []
+    floor = [fallback] if fallback in CODEX_NEWEST_KNOWN_MODELS else []
+    for model in [*floor, *models]:
+        match = re.fullmatch(rf"gpt-(\d+(?:\.\d+)*)-{family}", model.lower())
+        if match:
+            version = tuple(int(part) for part in match.group(1).split("."))
+            versions.append((version, model.lower()))
+    return max(versions)[1] if versions else fallback
 
 
 def _resolve_codex_candidate(
@@ -819,7 +852,7 @@ def _resolve_codex_candidate(
 
     if not normalized_models:
         return candidate
-    if candidate in normalized_models:
+    if candidate in normalized_models or candidate in CODEX_NEWEST_KNOWN_MODELS:
         return candidate
     compatible = [
         model
@@ -923,8 +956,8 @@ def _resolve_agy_model(
         return candidate, model_source
     gemini_models = ", ".join(m for m in normalized_models if m.startswith("gemini-"))
     hint = (
-        "; Gemini 4 Argon in agy needs a Google AI Ultra sign-in"
-        if candidate == PREFERRED_AGY_MODEL
+        "; Gemini 4 Carbon and Argon in agy need a Google AI Ultra sign-in"
+        if candidate in {PREFERRED_AGY_MODEL, AGY_ARGON_MODEL}
         else ""
     )
     raise ModelResolutionError(
@@ -943,7 +976,8 @@ def _extract_agy_model_candidate(lowered: str) -> tuple[str, str]:
         family = "flash lite" if other.group("flash_lite") else other.group("family")
         raise ModelResolutionError(
             f"{family!r} is not an agy model this resolver routes; name "
-            f"{PREFERRED_AGY_MODEL!r}, {AGY_FLASH_MODEL!r}, or an exact gemini-* id"
+            f"{PREFERRED_AGY_MODEL!r}, {AGY_ARGON_MODEL!r}, {AGY_FLASH_MODEL!r}, "
+            "or an exact gemini-* id"
         )
     natural = _AGY_NATURAL_RE.search(lowered)
     if natural:
@@ -959,8 +993,9 @@ def _extract_agy_model_candidate(lowered: str) -> tuple[str, str]:
         return model, "explicit"
     if re.search(r"\bgemini[\s_-]*\d", lowered):
         raise ModelResolutionError(
-            "Gemini wording names a version without Argon or Flash; name "
-            f"{PREFERRED_AGY_MODEL!r}, {AGY_FLASH_MODEL!r}, or an exact gemini-* id"
+            "Gemini wording names a version without Carbon, Argon, or Flash; name "
+            f"{PREFERRED_AGY_MODEL!r}, {AGY_ARGON_MODEL!r}, {AGY_FLASH_MODEL!r}, "
+            "or an exact gemini-* id"
         )
     return PREFERRED_AGY_MODEL, "default"
 

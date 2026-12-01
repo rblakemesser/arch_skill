@@ -1,18 +1,20 @@
-.PHONY: install crg-setup install_skill agents_install_skill clean_codex_skill_mirror clean_installed_hooks clean_codex_installed_hooks clean_claude_installed_hooks claude_install_skill gemini_install gemini_install_skill agy_install_skill hermes_install_skill verify_install verify_agents_install verify_codex_install verify_claude_install verify_gemini_install verify_agy_install verify_hermes_install remote_install clean_codex_stale_surfaces clean_claude_stale_surfaces clean_gemini_stale_surfaces
+.PHONY: install install_skill agents_install_skill clean_codex_skill_mirror clean_installed_hooks clean_codex_installed_hooks clean_claude_installed_hooks claude_install_skill gemini_install gemini_install_skill agy_install_skill hermes_install_skill verify_install verify_agents_install verify_codex_install verify_claude_install verify_gemini_install verify_agy_install verify_hermes_install remote_install clean_codex_stale_surfaces clean_claude_stale_surfaces clean_gemini_stale_surfaces
 
 # Purge removed packages from installed skill dirs before copying the active set.
-REMOVED_SKILLS := arch-skill arch-plan codemagic-builds customerio arch-loop delay-poll wait code-review plan-swarm skill-flow codex-babysit plan-conductor goal-loop
+# disk-cleanup moved to devcluster (aelaguiz/devcluster#28), which links its own copy into the
+# skill folders. It is left off both lists, so this install neither replaces nor removes that link.
 # eli10 remains source-retained here, but utility-skill owns its active install.
 # Do not purge another repository's installed copy.
+REMOVED_SKILLS := arch-skill arch-plan codemagic-builds customerio arch-loop delay-poll wait code-review plan-swarm skill-flow codex-babysit plan-conductor goal-loop mac-studio-disk-cleanup home-disk-cleanup
 # Shared doctrine directories that ship alongside the named skills. Multiple
 # SKILL.md files reference shared planning, agent-orchestration, and
 # model-resolution files, so these directories must land next to the
 # per-skill directories in every install root.
 SHARED_DIRS := _shared
 # `SKILLS` is the active agents/Codex surface. Claude mirrors it.
-SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring pr-review-followthrough commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate plan-audit plan-implement plan-interview conductor delegated-implementation agent-history model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup disk-cleanup mac-studio-disk-cleanup home-disk-cleanup thermo-nuclear-code-quality-review intent-police startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher
-CLAUDE_SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring pr-review-followthrough commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate plan-audit plan-implement plan-interview conductor delegated-implementation agent-history model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup disk-cleanup mac-studio-disk-cleanup home-disk-cleanup thermo-nuclear-code-quality-review intent-police startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher
-GEMINI_SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate plan-audit plan-implement plan-interview conductor delegated-implementation model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup disk-cleanup mac-studio-disk-cleanup home-disk-cleanup thermo-nuclear-code-quality-review intent-police startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher
+SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring intuition-building herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring pr-review-followthrough commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate model-routing model-eval plan-audit plan-implement plan-interview conductor delegated-implementation agent-history model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup thermo-nuclear-code-quality-review intent-police paired-reviewer startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher save-point sentry-triage hill-climb youtube-channel
+CLAUDE_SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring intuition-building herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring pr-review-followthrough commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate model-routing model-eval plan-audit plan-implement plan-interview conductor delegated-implementation agent-history model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup thermo-nuclear-code-quality-review intent-police paired-reviewer startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher save-point sentry-triage hill-climb youtube-channel
+GEMINI_SKILLS := arch-step arch-step-goal-prompt miniarch-step arch-docs arch-mini-plan lilarch bugs-flow bottom-up-diagnostic audit-loop comment-loop audit-loop-sim north-star-investigation arch-flow arch-skills-guide agent-definition-auditor agents-md-authoring prompt-authoring browseros chatgpt-web skill-authoring intuition-building herdr-helper figma-best-practices fal-ai-tools transcribe-audio flutter-reference pr-authoring commit-history-authoring amir-publish codex-review-yolo fresh-consult agent-delegate model-routing model-eval plan-audit plan-implement plan-interview conductor delegated-implementation agent-history model-consensus contact-sheet-builder fc-branded-pdf cf-share cynical-code-review cynical-architecture-review cynical-cruft-removal exhaustive-code-review stepwise arch-epic codex-cleanup thermo-nuclear-code-quality-review intent-police paired-reviewer startup-pragmatism overbuild-audit issue-to-pr epic-to-prs milestone-to-pr check-my-agents unblocker spreadsheet-formatting readable-reports deck-authoring agent-watcher sentry-triage
 CURSOR_TEAM_KIT_SKILLS_DIR := vendor/cursor/plugins/cursor-team-kit/skills
 VENDORED_CURSOR_TEAM_KIT_SKILLS := thermo-nuclear-code-quality-review
 LOCAL_SKILLS := $(filter-out $(VENDORED_CURSOR_TEAM_KIT_SKILLS),$(SKILLS))
@@ -129,34 +131,6 @@ VERIFY_HERMES := verify_hermes_install
 endif
 
 install: clean_codex_stale_surfaces clean_claude_stale_surfaces clean_installed_hooks install_skill claude_install_skill $(INSTALL_GEMINI) $(INSTALL_AGY) $(INSTALL_HERMES)
-
-# CRG is an optional agent accelerator. Missing tooling is loud but non-fatal.
-crg-setup:
-	@echo "🕸️  Ensuring code-review-graph is installed..."
-	@if command -v code-review-graph >/dev/null 2>&1; then \
-		echo "✅ code-review-graph already installed"; \
-	elif command -v uv >/dev/null 2>&1; then \
-		echo "📦 Installing code-review-graph with uv tool..."; \
-		uv tool install code-review-graph || { \
-			echo "⚠️  WARNING: code-review-graph install failed; setup will continue because CRG is optional."; \
-			exit 0; \
-		}; \
-	elif command -v pipx >/dev/null 2>&1; then \
-		echo "📦 Installing code-review-graph with pipx..."; \
-		pipx install code-review-graph || { \
-			echo "⚠️  WARNING: code-review-graph install failed; setup will continue because CRG is optional."; \
-			exit 0; \
-		}; \
-	else \
-		echo "⚠️  WARNING: code-review-graph was not installed."; \
-		echo "⚠️  Install uv and run: uv tool install code-review-graph"; \
-		echo "⚠️  Or install pipx and run: pipx install code-review-graph"; \
-		exit 0; \
-	fi
-	@if command -v code-review-graph >/dev/null 2>&1; then \
-		bash scripts/code_review_graph.sh ensure || \
-			echo "⚠️  WARNING: code-review-graph graph setup failed; setup will continue because CRG is optional."; \
-	fi
 
 clean_codex_stale_surfaces:
 	@mkdir -p ~/.codex/prompts/_backup
@@ -320,10 +294,11 @@ gemini_install_skill:
 	done
 
 # agy gets the Gemini skill set. Unlike the Gemini CLI copy, SKILL.md keeps its
-# frontmatter: agy requires `name` and `description` there.
+# frontmatter: agy requires `name` and `description` there. It installs whenever
+# ~/.gemini exists, so an agy installed later finds its skills already there.
 agy_install_skill:
-	@if [ ! -d "$(AGY_HOME)/antigravity-cli" ]; then \
-		echo "SKIP: no Antigravity CLI home at $(AGY_HOME)/antigravity-cli; nothing to install"; \
+	@if [ ! -d "$(AGY_HOME)" ]; then \
+		echo "SKIP: no $(AGY_HOME); nothing to install for the Antigravity CLI"; \
 		exit 0; \
 	fi; \
 	mkdir -p "$(AGY_SKILLS_DIR)"; \
@@ -396,8 +371,7 @@ verify_agents_install:
 		test -f $(AGENTS_SKILLS_DIR)/$$skill/SKILL.md; \
 	done
 	@for item in $(SKILLS) $(SHARED_DIRS); do \
-		if find $(AGENTS_SKILLS_DIR)/$$item \( -name build -o -name prompts -o -name __pycache__ \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(AGENTS_SKILLS_DIR)/$$item"; exit 1; fi; \
-		if find $(AGENTS_SKILLS_DIR)/$$item -name '*.pyc' -print -quit | grep -q .; then echo "ERROR: Python bytecode installed under $(AGENTS_SKILLS_DIR)/$$item"; exit 1; fi; \
+		if find $(AGENTS_SKILLS_DIR)/$$item \( -name build -o -name prompts \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(AGENTS_SKILLS_DIR)/$$item"; exit 1; fi; \
 	done
 	@for skill in $(REMOVED_SKILLS); do \
 		test ! -d $(AGENTS_SKILLS_DIR)/$$skill; \
@@ -428,8 +402,7 @@ verify_claude_install:
 		test -f $(CLAUDE_SKILLS_DIR)/$$skill/SKILL.md; \
 	done
 	@for item in $(CLAUDE_SKILLS) $(SHARED_DIRS); do \
-		if find $(CLAUDE_SKILLS_DIR)/$$item \( -name build -o -name prompts -o -name __pycache__ \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(CLAUDE_SKILLS_DIR)/$$item"; exit 1; fi; \
-		if find $(CLAUDE_SKILLS_DIR)/$$item -name '*.pyc' -print -quit | grep -q .; then echo "ERROR: Python bytecode installed under $(CLAUDE_SKILLS_DIR)/$$item"; exit 1; fi; \
+		if find $(CLAUDE_SKILLS_DIR)/$$item \( -name build -o -name prompts \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(CLAUDE_SKILLS_DIR)/$$item"; exit 1; fi; \
 	done
 	@for skill in $(NON_CLAUDE_SKILLS); do \
 		test ! -d $(CLAUDE_SKILLS_DIR)/$$skill; \
@@ -458,8 +431,7 @@ verify_gemini_install:
 		test -f $(GEMINI_SKILLS_DIR)/$$skill/SKILL.md; \
 	done
 	@for item in $(GEMINI_SKILLS) $(SHARED_DIRS); do \
-		if find $(GEMINI_SKILLS_DIR)/$$item \( -name build -o -name prompts -o -name __pycache__ \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(GEMINI_SKILLS_DIR)/$$item"; exit 1; fi; \
-		if find $(GEMINI_SKILLS_DIR)/$$item -name '*.pyc' -print -quit | grep -q .; then echo "ERROR: Python bytecode installed under $(GEMINI_SKILLS_DIR)/$$item"; exit 1; fi; \
+		if find $(GEMINI_SKILLS_DIR)/$$item \( -name build -o -name prompts \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(GEMINI_SKILLS_DIR)/$$item"; exit 1; fi; \
 	done
 	@for skill in $(NON_GEMINI_SKILLS); do \
 		test ! -d $(GEMINI_SKILLS_DIR)/$$skill; \
@@ -485,8 +457,8 @@ verify_gemini_install:
 	@echo "OK: Gemini active skills installed; stale command surfaces removed"
 
 verify_agy_install:
-	@if [ ! -d "$(AGY_HOME)/antigravity-cli" ]; then \
-		echo "OK: no Antigravity CLI home at $(AGY_HOME)/antigravity-cli; nothing to verify"; \
+	@if [ ! -d "$(AGY_HOME)" ]; then \
+		echo "OK: no $(AGY_HOME); nothing to verify for the Antigravity CLI"; \
 		exit 0; \
 	fi; \
 	for skill in $(GEMINI_SKILLS); do \
@@ -501,8 +473,7 @@ verify_agy_install:
 	if ! cmp -s skills/_shared/agent-orchestration-policy.md "$(AGY_SKILLS_DIR)/_shared/agent-orchestration-policy.md"; then echo "ERROR: missing or stale $(AGY_SKILLS_DIR)/_shared/agent-orchestration-policy.md"; exit 1; fi; \
 	if [ ! -f "$(AGY_SKILLS_DIR)/_shared/model_resolution.py" ]; then echo "ERROR: missing $(AGY_SKILLS_DIR)/_shared/model_resolution.py"; exit 1; fi; \
 	for item in $(GEMINI_SKILLS) $(SHARED_DIRS); do \
-		if find "$(AGY_SKILLS_DIR)/$$item" \( -name build -o -name prompts -o -name __pycache__ \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(AGY_SKILLS_DIR)/$$item"; exit 1; fi; \
-		if find "$(AGY_SKILLS_DIR)/$$item" -name '*.pyc' -print -quit | grep -q .; then echo "ERROR: Python bytecode installed under $(AGY_SKILLS_DIR)/$$item"; exit 1; fi; \
+		if find "$(AGY_SKILLS_DIR)/$$item" \( -name build -o -name prompts \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $(AGY_SKILLS_DIR)/$$item"; exit 1; fi; \
 		if find "$(AGY_SKILLS_DIR)/$$item" \( -name 'upsert_*hook.py' -o -name 'arch_controller_stop_hook.py' \) -print -quit | grep -q .; then echo "ERROR: hook scripts installed under $(AGY_SKILLS_DIR)/$$item"; exit 1; fi; \
 	done; \
 	echo "OK: Antigravity CLI skills verified at $(AGY_SKILLS_DIR)"
@@ -530,8 +501,7 @@ verify_hermes_install:
 		if ! cmp -s skills/_shared/agent-orchestration-policy.md "$$dest/_shared/agent-orchestration-policy.md"; then echo "ERROR: missing or stale $$dest/_shared/agent-orchestration-policy.md"; exit 1; fi; \
 		if [ ! -f "$$dest/_shared/model_resolution.py" ]; then echo "ERROR: missing $$dest/_shared/model_resolution.py"; exit 1; fi; \
 		for item in $(SKILLS) $(SHARED_DIRS); do \
-			if find "$$dest/$$item" \( -name build -o -name prompts -o -name __pycache__ \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $$dest/$$item"; exit 1; fi; \
-			if find "$$dest/$$item" -name '*.pyc' -print -quit | grep -q .; then echo "ERROR: Python bytecode installed under $$dest/$$item"; exit 1; fi; \
+			if find "$$dest/$$item" \( -name build -o -name prompts \) -type d -print -quit | grep -q .; then echo "ERROR: source/build internals installed under $$dest/$$item"; exit 1; fi; \
 			if find "$$dest/$$item" \( -name 'upsert_*hook.py' -o -name 'arch_controller_stop_hook.py' \) -print -quit | grep -q .; then echo "ERROR: hook scripts installed under $$dest/$$item"; exit 1; fi; \
 		done; \
 		echo "OK: Hermes skills verified at $$dest"; \

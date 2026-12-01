@@ -20,12 +20,7 @@ fully external worker-and-critic policy has six values:
 - `execution_defaults.critic.model` - external critic model or profile
 - `execution_defaults.critic.effort` - external critic reasoning effort
 
-External runtime and normally effort come from the user or target doctrine.
-Models do too, except that an external Codex worker or critic with no named
-model uses `gpt-6.1-sol`; that Sol lane uses `xhigh` when effort is omitted. An
-external Kimi lane uses `kimi-code/k3` and defaults an omitted effort to `max`.
-An external agy lane uses `gemini-4-argon` and defaults an omitted effort to
-`high`.
+External runtime comes from the user or target doctrine. With no model or level named, choose both with `$model-routing`. Kimi and agy lanes keep their harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`).
 When an external Codex lane uses Fugu, its execution block also stores
 `codex_profile` as `fugu` or `fugu-ultra`.
 
@@ -37,10 +32,8 @@ resolved from explicit user preferences or hard target-repo doctrine. See
 
 Different external work deserves different price points. A lesson-authoring
 run may want strong worker steps and a strong critic. A many-step drill may want
-cheap workers and a stronger critic. The right runtime and effort baseline is a
-user judgment. The narrow preference exceptions are the established Codex
-fallback and its Sol effort default: omitted model means `gpt-6.1-sol`, and
-omitted effort on that Sol lane means `xhigh`.
+cheap workers and a stronger critic. The right runtime baseline is a user
+judgment. With no model or level named, choose both with `$model-routing`. Kimi and agy lanes keep their harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`).
 
 Ask only after the orchestrator has selected an external lane. Guessing wrong
 is expensive: wrong runtime or model wastes money or quality; wrong effort
@@ -53,16 +46,16 @@ provider/model choice load-bearing. Honor it natively only when the active host
 exposes and confirms that choice; otherwise the external adapter supplies the
 requested capability. Any of these is clear:
 
-- "use Claude Fable 5.1 high for steps and Codex gpt-6.1-sol xhigh for critic"
+- "use Claude Fable 5.1 high for steps and Codex gpt-6.2-sol xhigh for critic"
 - "use Codex Fugu high for steps and Codex Fugu Ultra xhigh for critic"
-- "Codex gpt-6.1-sol high everywhere" (one value reused for all defaults)
+- "Codex gpt-6.2-sol high everywhere" (one value reused for all defaults)
 - "Codex luna high for steps and terra xhigh for critic"
-- "Codex high everywhere" (`gpt-6.1-sol` is the omitted model default)
-- "Grok Build high for steps and Codex gpt-6.1-sol xhigh for critic"
+- "Codex high everywhere" (the omitted model comes from `$model-routing`)
+- "Grok Build high for steps and Codex gpt-6.2-sol xhigh for critic"
 - "Kimi K3 high for steps and Kimi max for critic"
-- "Argon high for steps and Codex gpt-6.1-sol xhigh for critic"
-- "steps on gpt-6.1-sol high, critic on gpt-6.1-sol xhigh"
-- "default to Codex gpt-6.1-sol high, but use Claude Fable 5.1 for copywriting"
+- "Carbon high for steps and Codex gpt-6.2-sol xhigh for critic"
+- "steps on gpt-6.2-sol high, critic on gpt-6.2-sol xhigh"
+- "default to Codex gpt-6.2-sol high, but use Claude Fable 5.1 for copywriting"
 
 None of these is magic. The intake reads the phrase, maps the baseline into
 execution defaults, records routing preferences separately, and prints back
@@ -88,14 +81,13 @@ This is reasoning, not a lookup table:
   aliases such as `fable` or `opus` are acceptable only when the user did not
   pin a version.
 - For ordinary Codex model ids, accept `sol`, `astra`, `luna`, and `terra` as
-  `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`, and `gpt-5.6-terra`. Compact forms such as
+  `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`, and `gpt-6.1-terra`. Compact forms such as
   `GPT6LUNAXI` and `GPT56TERRAXI` preserve the variant and imply `xhigh`.
-  When a Codex lane names no model or profile, use `gpt-6.1-sol` and report
-  `model_source=default`. When that Sol lane names no effort, use `xhigh` and
-  report `effort_source=preference_default`. Inspect the installed CLI's model
+  With no model or level named, choose both with `$model-routing`;
+  the resolver's last resort on a Codex lane is `gpt-6.2-sol` at `xhigh`, reported with `model_source=default` and `effort_source=preference_default`. Inspect the installed CLI's model
   list when needed (`codex debug models`) and choose the available identifier
-  with the same family and exact version. For example, "gpt-6.1-sol" resolves
-  to `gpt-6.1-sol` if that exact model appears, and "gpt 5.3 codex" resolves
+  with the same family and exact version. For example, "gpt-6.2-sol" resolves
+  to `gpt-6.2-sol` if that exact model appears, and "gpt 5.3 codex" resolves
   to `gpt-5.3-codex`. Fugu is different: resolve `fugu` and `fugu-ultra` as
   Codex profiles, preserve those profile names exactly, and launch them with
   `-p`.
@@ -109,19 +101,20 @@ This is reasoning, not a lookup table:
   `runtime=kimi`, `model=kimi-code/k3`. Do not auto-resolve older
   Kimi-for-coding/K2.7 aliases. Inspect top-level `.models` keys from
   `kimi provider list --json` when availability matters.
-- For agy, `agy`, `antigravity`, `gemini`, and `argon` resolve to
+- For agy, `agy`, `antigravity`, `gemini`, and `carbon` resolve to
+  `runtime=agy`, `model=gemini-4-carbon`, and `argon` resolves to
   `runtime=agy`, `model=gemini-4-argon`. `gemini flash` resolves to
   `gemini-3.8-flash` only when the user names Flash. A natural version agy
-  does not list, such as "gemini 4.5 argon", fails rather than being
+  does not list, such as "gemini 4.5 carbon" or "gemini 4.5 argon", fails rather than being
   rewritten. Only Gemini models run through agy: `agy models` also lists
   Claude and GPT-OSS models, but those never run through agy, so "agy
   opus" fails as a mixed-provider phrase. Inspect `agy models` when
-  availability matters; Gemini 4 Argon needs a Google AI Ultra sign-in.
+  availability matters; Gemini 4 Carbon and Argon need a Google AI Ultra sign-in.
 - Bare `composer`, `composer 2.5`, or bare `2.5` is ambiguous unless the user
   explicitly names Cursor Agent or Grok in the same execution choice.
 - If the user says `gpt 5.4`, `gpt 5.5`, or a variant of either while choosing
   a model, do not execute it. Say that the old model is blocked and ask whether
-  they meant `gpt-6.1-sol`. This is an intent check, not an alias rule: do not
+  they meant `gpt-6.2-sol`. This is an intent check, not an alias rule: do not
   rewrite the version yourself.
 - If the runtime is unavailable, model discovery is unavailable, the exact
   version is not present, or the phrase could map to multiple runnable
@@ -134,11 +127,11 @@ Always announce the raw-to-resolved mapping before execution, for example:
 effort=high` or `Grok Build high -> runtime=grok, model=grok-4.6,
 effort=high`. `Kimi -> runtime=kimi, model=kimi-code/k3, effort=max,
 effort_source=model_default` records the K3 default explicitly.
-`Argon -> runtime=agy, model=gemini-4-argon, effort=high,
-effort_source=preference_default` records the agy default the same way.
-`Codex -> runtime=codex, model=gpt-6.1-sol, effort=xhigh,
-model_source=default, effort_source=preference_default` records the Sol
-preference defaults.
+`Carbon -> runtime=agy, model=gemini-4-carbon, effort=high,
+effort_source=preference_default` records the agy default the same way (`Argon` resolves to `gemini-4-argon`).
+`Codex -> runtime=codex, model=gpt-6.2-sol, effort=xhigh,
+model_source=default, effort_source=preference_default` records the resolver's
+last resort.
 `Fugu Ultra xhigh -> runtime=codex, model=fugu-ultra,
 codex_profile=fugu-ultra, effort=xhigh` is the same kind of exact Codex
 mapping.
@@ -156,7 +149,7 @@ Kimi process also sets `KIMI_CODE_NO_AUTO_UPDATE=1`. Print mode's automatic
 approval is not a full permission, hook, or static-denial bypass. Gemini
 models in agy support only `low`, `medium`, and `high`, passed as `--effort`,
 with omitted effort defaulting to `high`; `xhigh`, `max`, and `ultra` fail
-rather than being remapped. A baked id such as `gemini-4-argon-high` reads as
+rather than being remapped. A baked id such as `gemini-4-carbon-high` reads as
 the model plus its effort.
 
 For deterministic script plumbing that needs these same resolution rules, use
@@ -168,9 +161,9 @@ exact-version preservation and fail-loud behavior.
 ## Asking when missing
 
 Do not ask for runtime/model/effort merely to run a capable same-host native
-child. After an external lane has been selected, apply the Codex
-`gpt-6.1-sol`/`xhigh` preference defaults, Kimi's `kimi-code/k3`/`max`
-defaults, and agy's `gemini-4-argon`/`high` defaults; if a load-bearing
+child. After an external lane has been selected, choose any model or level
+nobody named with `$model-routing`, keeping Kimi's `kimi-code/k3`/`max`
+defaults and agy's `gemini-4-carbon`/`high` defaults; if a load-bearing
 external value is still
 unspecified and cannot be inferred unambiguously, ask ONE consolidated
 question listing what is missing and what it controls:
@@ -178,23 +171,19 @@ question listing what is missing and what it controls:
 ```
 I need the external execution choices before dispatching these roles.
 
-- step runtime plus any non-default effort and a model/profile outside the
-  Codex, Kimi, and agy defaults: runs each step
+- step runtime: runs each step
   unless a confirmed per-step preference overrides it.
-- critic runtime plus any non-default effort and a model/profile outside the
-  Codex, Kimi, and agy defaults:
-  independently checks each step. Worker routing
+- critic runtime: independently checks each step. Worker routing
   preferences do not apply to critics unless you say so.
 
 What should I use?
 ```
 
-Do not ask six separate questions. Do not invent runtime, model, or effort
-defaults beyond the documented Sol, Kimi, and agy exceptions. Ask and wait. If
+Do not ask six separate questions. Do not invent a runtime. Ask and wait. If
 native children can do the job and no external benefit was requested or
 discovered, proceed natively instead of manufacturing this question.
 
-If the user answers with one complete value ("Codex gpt-6.1-sol medium
+If the user answers with one complete value ("Codex gpt-6.2-sol medium
 everywhere"), apply it to both worker and critic defaults and announce that
 before executing. If they answer with a worker-only override ("copywriting on
 Claude Fable 5.1"), resolve only the affected steps externally and leave other
@@ -210,8 +199,8 @@ External runtime is separate from model and effort.
 Infer runtime only when the evidence is unambiguous:
 
 - a target repo says "run with Codex"
-- the user says "Claude Fable 5.1", "Codex gpt-6.1-sol", "Luna", "Terra",
-  "Grok Build", "Kimi", "K3", "Argon", "Gemini", or "agy"
+- the user says "Claude Fable 5.1", "Codex gpt-6.2-sol", "Luna", "Terra",
+  "Grok Build", "Kimi", "K3", "Carbon", "Argon", "Gemini", or "agy"
 - the user says "Codex Fugu", "Fugu high", or "Fugu Ultra xhigh"
 - an installed CLI supports only the named model family and the user clearly
   intended that family
@@ -257,4 +246,4 @@ model, or effort. agy critics receive the verdict schema through
 `--json-schema` and are new clean conversations that are never resumed,
 although agy still persists them.
 
-Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: default omitted Codex models and bare `sol` to `gpt-6.1-sol` at `xhigh`. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.
+Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: `$model-routing` chooses for a Codex lane, and bare `sol` means the newest Sol. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.

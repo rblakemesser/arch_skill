@@ -18,13 +18,16 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sqlite3
 import sys
 import tempfile
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable
+
+import history_fleet
 
 
 DEFAULT_LIMIT = 20
@@ -77,6 +80,12 @@ class RunContext:
     run_dir: Path | None = None
     truncated: bool = False
     agy_home: Path | None = None
+    # AI Manager keeps one Claude config folder per account and its own Codex
+    # home, so a machine has many homes per runtime. Searches read all of them
+    # unless a single home was passed explicitly.
+    agy_homes: list[Path] = field(default_factory=list)
+    claude_homes: list[Path] = field(default_factory=list)
+    codex_homes: list[Path] = field(default_factory=list)
 
 
 @dataclass
@@ -208,6 +217,54 @@ def same_project(record_cwd: str | None, target_cwd: Path, scope: str) -> bool:
     return record_path in target_path.parents or target_path in record_path.parents
 
 
+def existing_unique_dirs(candidates: Iterable[str | Path | None], store: str) -> list[Path]:
+    """Existing homes, counting two as one when their `store` folder is the same
+    place (AI Manager's Codex home links its sessions back to ~/.codex)."""
+    seen: set[Path] = set()
+    homes: list[Path] = []
+    for candidate in candidates:
+        if not candidate:
+            continue
+        path = Path(candidate).expanduser()
+        if not path.is_dir():
+            continue
+        key = resolve_path(path / store) or path
+        if key in seen:
+            continue
+        seen.add(key)
+        homes.append(path)
+    return homes
+
+
+def default_claude_homes() -> list[Path]:
+    """This session's config folder, the default one, and every AI Manager account folder."""
+    home = Path.home()
+    accounts = sorted((home / ".aimgr" / "claude-homes").glob("*/.claude"))
+    return existing_unique_dirs([os.environ.get("CLAUDE_CONFIG_DIR"), home / ".claude", *accounts], "projects")
+
+
+def default_codex_homes() -> list[Path]:
+    """AIM shares rollouts but can select a separate SQLite home or settings origin."""
+    home = Path.home()
+    accounts = sorted((home / ".aimgr/accounts/openai-codex").glob("*/homes/*"))
+    candidates = [os.environ.get("CODEX_SQLITE_HOME"), os.environ.get("CODEX_HOME"),
+                  home / ".codex", home / ".aimgr/codex-cli", *accounts]
+    homes = existing_unique_dirs(candidates, ".")
+    origins = [(path / "sessions").resolve().parent for path in homes if (path / "sessions").is_symlink()]
+    return existing_unique_dirs([*homes, *origins], ".")
+
+
+def agy_homes_from_args(args: argparse.Namespace) -> list[Path]:
+    if args.agy_home:
+        return [Path(args.agy_home).expanduser()]
+    home = Path.home()
+    native = Path(".gemini/antigravity-cli")
+    accounts = sorted((home / ".aimgr/agy").glob("*/home"))
+    # Retired accounts keep history. Other dot directories stage sign-in or repair.
+    stores = [p / native for p in accounts if not p.parent.name.startswith(".") or p.parent.name.startswith(".inactive-")]
+    return existing_unique_dirs([home / native, *stores], ".")
+
+
 def ensure_run_dir(ctx: RunContext) -> Path:
     if ctx.run_dir is not None:
         return ctx.run_dir
@@ -220,7 +277,7 @@ def ensure_run_dir(ctx: RunContext) -> Path:
         # Two identical queries in the same second would otherwise collide.
         run_dir = ctx.output_root / (base if attempt == 1 else f"{base}-{attempt}")
         try:
-            run_dir.mkdir(parents=True, exist_ok=False)
+            run_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
             break
         except FileExistsError:
             attempt += 1
@@ -406,6 +463,8 @@ def print_summary(
 ) -> None:
     if ctx.fmt == "jsonl":
         for result in visible:
+            if history_fleet.worker_machine:
+                result = dict(result, machine=history_fleet.worker_machine, run=str(run_dir))
             print(json.dumps(result, sort_keys=True, ensure_ascii=False))
         return
 
@@ -422,6 +481,9 @@ def print_summary(
             f"showing {len(visible)}; run={run_dir}"
         )
     else:
+        homes = {"claude": ctx.claude_homes, "codex": ctx.codex_homes, "agy": ctx.agy_homes}.get(ctx.runtime or "", [])
+        if homes:
+            searched = f"{searched} in {len(homes)} {ctx.runtime} home{'s' if len(homes) != 1 else ''}"
         print(f"NO_MATCH agent-history {ctx.command}: searched {searched}; run={run_dir}")
 
     for result in visible:
@@ -435,14 +497,13 @@ def print_summary(
             f"{path}{line} | {result.get('preview')}"
         )
 
-    script_path = Path(__file__).resolve()
     if visible:
         first_id = visible[0]["id"]
-        print(f"show: python3 {script_path} show --run {run_dir} --id {first_id} --context 3")
+        print(f"show: {history_fleet.followup('show')} --run {shlex.quote(str(run_dir))} --id {first_id} --context 3")
     if len(results) > ctx.page * ctx.limit:
         print(
             "next page: "
-            f"python3 {script_path} {ctx.command} {' '.join(extra_args)} --page {ctx.page + 1}"
+            f"{history_fleet.followup(ctx.command)} {shlex.join(extra_args)} --page {ctx.page + 1}"
         )
 
 
@@ -459,7 +520,7 @@ def codex_thread_rows(home: Path, errors: list[dict[str, Any]]) -> dict[str, dic
     if not db.exists():
         return {}
     try:
-        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
     except sqlite3.Error as exc:
         errors.append({"path": str(db), "error": str(exc)})
         return {}
@@ -504,40 +565,52 @@ def codex_thread_timestamp(row: dict[str, Any]) -> dt.datetime | None:
 
 
 def codex_rollout_paths(
-    home: Path,
     threads: dict[str, dict[str, Any]],
     ctx: RunContext,
 ) -> list[Path]:
-    paths: list[Path] = []
-    for row in threads.values():
-        if not same_project(row.get("cwd"), ctx.cwd, ctx.scope):
-            continue
-        if not in_window(codex_thread_timestamp(row), ctx.window):
-            continue
-        rollout_path = row.get("rollout_path")
-        if rollout_path:
-            path = Path(str(rollout_path)).expanduser()
-            if path.exists():
-                paths.append(path)
-    if paths:
-        return sorted(set(paths))
+    paths: set[Path] = set()
+    if ctx.command != "sessions":
+        for row in threads.values():
+            if not row.get("rollout_path") or not in_window(codex_thread_timestamp(row), ctx.window):
+                continue
+            if same_project(row.get("cwd"), ctx.cwd, ctx.scope):
+                path = Path(row["rollout_path"]).expanduser()
+                if path.is_file():
+                    paths.add(path.resolve())
+    for store in ("sessions", "archived_sessions"):
+        for root in codex_stores(ctx, store):
+            for path in root.rglob("rollout-*.jsonl"):
+                match = UUID_AT_END.search(path.name)
+                if match and match[1] in threads:
+                    if ctx.command == "sessions":
+                        continue
+                    row = threads[match[1]]
+                    if not same_project(row.get("cwd"), ctx.cwd, ctx.scope):
+                        continue
+                if written_in_window(path, ctx.window):
+                    paths.add(path)
+    return sorted(paths)
 
-    discovered: list[Path] = []
-    for root_name in ("sessions", "archived_sessions"):
-        root = home / root_name
-        if root.exists():
-            discovered.extend(root.rglob("rollout-*.jsonl"))
-    return sorted(set(discovered))
+
+def codex_stores(ctx: RunContext, name: str) -> list[Path]:
+    return list(dict.fromkeys((home / name).resolve() for home in ctx.codex_homes if (home / name).exists()))
 
 
-def collect_codex_sessions(ctx: RunContext) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+def written_in_window(path: Path, window: TimeWindow | None) -> bool:
+    """A transcript last written before the window opened cannot hold a match."""
+    if window is None:
+        return True
+    mtime = file_mtime(path)
+    return mtime is None or mtime >= window.since
+
+
+def collect_codex_sessions(ctx: RunContext, threads: dict, db: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     errors: list[dict[str, Any]] = []
-    sources = [{"name": "codex_state", "path": str(ctx.codex_home / "state_5.sqlite")}]
-    threads = codex_thread_rows(ctx.codex_home, errors)
+    sources = [{"name": "codex_state", "path": str(db)}]
     results: list[dict[str, Any]] = []
     for thread_id, row in threads.items():
         ts = codex_thread_timestamp(row)
-        if not same_project(row.get("cwd"), ctx.cwd, ctx.scope) or not in_window(ts, ctx.window):
+        if not in_window(ts, ctx.window) or not same_project(row.get("cwd"), ctx.cwd, ctx.scope):
             continue
         text = row.get("title") or row.get("first_user_message") or thread_id
         results.append(
@@ -547,7 +620,7 @@ def collect_codex_sessions(ctx: RunContext) -> tuple[list[dict[str, Any]], list[
                 source="codex_state.threads",
                 confidence="exact",
                 timestamp=ts,
-                path=ctx.codex_home / "state_5.sqlite",
+                path=db,
                 text=str(text),
                 thread_id=thread_id,
                 cwd=row.get("cwd"),
@@ -558,10 +631,10 @@ def collect_codex_sessions(ctx: RunContext) -> tuple[list[dict[str, Any]], list[
 
 def collect_codex_history_prompts(
     ctx: RunContext,
+    path: Path,
     threads: dict[str, dict[str, Any]],
     errors: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    path = ctx.codex_home / "history.jsonl"
     sources = [{"name": "codex_history", "path": str(path)}]
     results: list[dict[str, Any]] = []
     for line_no, row in read_jsonl(path, errors):
@@ -601,7 +674,7 @@ def extract_codex_rollout_records(
     mode: str,
     matcher: Any | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    paths = codex_rollout_paths(ctx.codex_home, threads, ctx)
+    paths = codex_rollout_paths(threads, ctx)
     sources = [{"name": "codex_rollouts", "path": str(path)} for path in paths]
     results: list[dict[str, Any]] = []
     for path in paths:
@@ -729,15 +802,13 @@ def extract_codex_rollout_records(
     return results, sources
 
 
-def collect_codex_goals(ctx: RunContext) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+def collect_codex_goals(ctx: RunContext, threads: dict, db: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     errors: list[dict[str, Any]] = []
-    sources = [{"name": "codex_thread_goals", "path": str(ctx.codex_home / "state_5.sqlite")}]
+    sources = [{"name": "codex_thread_goals", "path": str(db)}]
     results: list[dict[str, Any]] = []
-    threads = codex_thread_rows(ctx.codex_home, errors)
-    db = ctx.codex_home / "state_5.sqlite"
     if db.exists():
         try:
-            conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
             cols = sqlite_columns(conn, "thread_goals")
             if cols:
                 selected = [col for col in ("thread_id", "goal_id", "objective", "status", "token_budget", "tokens_used", "time_used_seconds", "created_at_ms", "updated_at_ms") if col in cols]
@@ -769,52 +840,50 @@ def collect_codex_goals(ctx: RunContext) -> tuple[list[dict[str, Any]], list[dic
             conn.close()
         except sqlite3.Error as exc:
             errors.append({"path": str(db), "error": str(exc)})
-    rollout_results, rollout_sources = extract_codex_rollout_records(ctx, threads, errors, mode="goals")
-    results.extend(rollout_results)
-    sources.extend(rollout_sources)
-    return sort_results(results), sources, errors
+    return results, sources, errors
 
 
-def collect_codex(ctx: RunContext, mode: str, matcher: Any | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+def collect_codex(ctx: RunContext, mode: str, matcher: Any | None = None) -> tuple[list, list, list]:
+    results, sources, errors = [], [], []
+    threads: dict[str, dict] = {}
+    for db in codex_stores(ctx, "state_5.sqlite"):
+        rows = codex_thread_rows(db.parent, errors)
+        threads.update(rows)
+        if mode in {"sessions", "commands", "goals"}:
+            collect = collect_codex_sessions if mode == "sessions" else collect_codex_goals
+            records, stores, problems = collect(ctx, rows, db)
+            results.extend([dict(row, kind="command") for row in records] if mode == "commands" else records)
+            sources.extend(stores)
+            errors.extend(problems)
     if mode == "sessions":
-        return collect_codex_sessions(ctx)
-    if mode == "goals":
-        return collect_codex_goals(ctx)
-
-    errors: list[dict[str, Any]] = []
-    sources: list[dict[str, Any]] = []
-    threads = codex_thread_rows(ctx.codex_home, errors)
-    results: list[dict[str, Any]] = []
+        # A retained or newly written rollout can predate its index entry.
+        for path in codex_rollout_paths(threads, ctx):
+            match = UUID_AT_END.search(path.name)
+            if not match or match[1] in threads:
+                continue
+            first = next(read_jsonl(path, errors), None)
+            if not first or first[1].get("type") != "session_meta":
+                continue
+            meta = first[1].get("payload") or {}
+            ts = file_mtime(path)
+            if in_window(ts, ctx.window) and same_project(meta.get("cwd"), ctx.cwd, ctx.scope):
+                results.append(make_result(ctx=ctx, kind="session", source="codex_rollout.session_meta",
+                    confidence="exact", timestamp=ts, path=path, text=match[1], thread_id=match[1], cwd=meta.get("cwd")))
+        sources.extend({"name": "codex_rollouts", "path": str(root)} for store in ("sessions", "archived_sessions")
+                       for root in codex_stores(ctx, store))
+        return dedupe_results(sort_results(results)), sources, errors
     if mode in {"prompts", "commands", "search"}:
-        history_results, history_sources = collect_codex_history_prompts(ctx, threads, errors)
-        sources.extend(history_sources)
-        if mode == "prompts":
-            results.extend(history_results)
-        elif mode == "commands":
-            results.extend(
-                [
-                    dict(result, kind="command")
-                    for result in history_results
-                    if result.get("text", "").lstrip().startswith("/")
-                ]
-            )
-        elif mode == "search":
-            results.extend([result for result in history_results if matcher(result.get("text", ""))])
-    rollout_results, rollout_sources = extract_codex_rollout_records(
-        ctx,
-        threads,
-        errors,
-        mode=mode,
-        matcher=matcher,
-    )
-    results.extend(rollout_results)
-    sources.extend(rollout_sources)
-    if mode == "commands":
-        goal_results, goal_sources, goal_errors = collect_codex_goals(ctx)
-        results.extend([dict(result, kind="command") for result in goal_results if result.get("source") == "codex_state.thread_goals"])
-        sources.extend(goal_sources)
-        errors.extend(goal_errors)
-    return sort_results(results), sources, errors
+        for history_path in codex_stores(ctx, "history.jsonl"):
+            records, stores = collect_codex_history_prompts(ctx, history_path, threads, errors)
+            sources.extend(stores)
+            if mode == "commands":
+                results.extend(dict(r, kind="command") for r in records if r["text"].lstrip().startswith("/"))
+            elif mode == "search":
+                results.extend(r for r in records if matcher(r["text"]))
+            else:
+                results.extend(records)
+    records, stores = extract_codex_rollout_records(ctx, threads, errors, mode=mode, matcher=matcher)
+    return sort_results(dedupe_results(results + records)), sources + stores, errors
 
 
 def claude_project_files(home: Path, include_sidechains: bool) -> list[Path]:
@@ -874,7 +943,11 @@ def collect_claude_project_records(
     mode: str,
     matcher: Any | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    files = claude_project_files(ctx.claude_home, ctx.include_sidechains)
+    files = [
+        path
+        for path in claude_project_files(ctx.claude_home, ctx.include_sidechains)
+        if written_in_window(path, ctx.window)
+    ]
     sources = [{"name": "claude_project_jsonl", "path": str(path)} for path in files]
     results: list[dict[str, Any]] = []
     sessions: dict[str, dict[str, Any]] = {}
@@ -1459,7 +1532,7 @@ def agy_workspace_path(raw: Any) -> str:
     return ""
 
 
-def agy_conversations(home: Path, errors: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+def agy_conversations(home: Path, errors: list[dict[str, Any]], ident: str | None = None) -> dict[str, dict[str, Any]]:
     """Return conversation metadata keyed by id, from the summary database and
     prompt history, plus every conversation folder that has a transcript."""
 
@@ -1467,7 +1540,7 @@ def agy_conversations(home: Path, errors: list[dict[str, Any]]) -> dict[str, dic
     db_path = home / "conversation_summaries.db"
     if db_path.exists():
         try:
-            conn = sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True)
+            conn = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
             try:
                 cols = sqlite_columns(conn, "conversation_summaries")
                 wanted = [
@@ -1484,7 +1557,8 @@ def agy_conversations(home: Path, errors: list[dict[str, Any]]) -> dict[str, dic
                 ]
                 if "conversation_id" in wanted:
                     for row in conn.execute(
-                        f"SELECT {', '.join(wanted)} FROM conversation_summaries"
+                        f"SELECT {', '.join(wanted)} FROM conversation_summaries" + (" WHERE conversation_id = ?" if ident else ""),
+                        (ident,) if ident else (),
                     ).fetchall():
                         record = dict(zip(wanted, row))
                         cid = str(record.get("conversation_id") or "")
@@ -1501,16 +1575,18 @@ def agy_conversations(home: Path, errors: list[dict[str, Any]]) -> dict[str, dic
         except sqlite3.Error as exc:
             errors.append({"path": str(db_path), "error": f"sqlite: {exc}"})
 
-    for _, row in read_jsonl(home / "history.jsonl", errors):
+    need_history = not ident or not conversations.get(ident, {}).get("cwd")
+    history = read_jsonl(home / "history.jsonl", errors) if need_history else ()
+    for _, row in history:
         cid = str(row.get("conversationId") or "")
-        if cid and row.get("workspace"):
+        if cid and (not ident or ident == cid) and row.get("workspace"):
             info = conversations.setdefault(cid, {"title": "", "cwd": "", "parent": "", "last_ts": None})
             if not info.get("cwd"):
                 info["cwd"] = str(row["workspace"])
 
     brain = home / "brain"
     if brain.is_dir():
-        for folder in brain.iterdir():
+        for folder in ([brain / ident] if ident else brain.iterdir()):
             logs = folder / ".system_generated" / "logs"
             transcript = logs / "transcript_full.jsonl"
             if not transcript.exists():
@@ -1656,17 +1732,55 @@ def build_matcher(args: argparse.Namespace) -> Any:
     return lambda text: any(term in (text or "").lower() for term in lowered)
 
 
+def dedupe_results(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop exact repeats, which appear when a transcript was copied between account homes."""
+    seen: set[tuple[Any, ...]] = set()
+    kept: list[dict[str, Any]] = []
+    for result in results:
+        key = (
+            result.get("kind"),
+            result.get("session_id") or result.get("thread_id"),
+            result.get("timestamp"),
+            result.get("text"),
+        )
+        if result["kind"] == "session" and key[1]:
+            key = key[:2]
+        if key not in seen:
+            seen.add(key)
+            kept.append(result)
+    return kept
+
+
+def collect_across_homes(
+    ctx: RunContext,
+    home_field: str,
+    homes: list[Path],
+    collector: Any,
+    mode: str,
+    matcher: Any | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    results: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    for home in homes:
+        home_results, home_sources, home_errors = collector(replace(ctx, **{home_field: home}), mode, matcher=matcher)
+        results.extend(home_results)
+        sources.extend(home_sources)
+        errors.extend(home_errors)
+    return dedupe_results(sort_results(results)), sources, errors
+
+
 def execute_search_command(args: argparse.Namespace) -> int:
     ctx = context_from_args(args, command=args.command)
     matcher = build_matcher(args) if args.command == "search" else None
     if ctx.runtime == "codex":
-        results, sources, errors = collect_codex(ctx, args.command, matcher=matcher)
+        results, sources, errors = collect_codex(ctx, args.command, matcher)
     elif ctx.runtime == "claude":
-        results, sources, errors = collect_claude(ctx, args.command, matcher=matcher)
+        results, sources, errors = collect_across_homes(ctx, "claude_home", ctx.claude_homes, collect_claude, args.command, matcher)
     elif ctx.runtime in {"pi", "prime"}:
         results, sources, errors = collect_pi_prime(ctx, args.command, matcher=matcher)
     elif ctx.runtime == "agy":
-        results, sources, errors = collect_agy(ctx, args.command, matcher=matcher)
+        results, sources, errors = collect_across_homes(ctx, "agy_home", ctx.agy_homes, collect_agy, args.command, matcher)
     else:
         raise HistoryError("--runtime must be codex, claude, pi, prime, or agy")
 
@@ -1683,16 +1797,24 @@ def execute_search_command(args: argparse.Namespace) -> int:
 
 def rebuild_args_for_next_page(args: argparse.Namespace) -> list[str]:
     pieces = ["--runtime", args.runtime, "--cwd", str(args.cwd), "--scope", args.scope, "--since", args.since]
+    for flag, value, default in (
+        ("--limit", args.limit, DEFAULT_LIMIT), ("--max-results", args.max_results, DEFAULT_MAX_RESULTS),
+        ("--max-preview-chars", args.max_preview_chars, DEFAULT_PREVIEW_CHARS),
+        ("--output-root", args.output_root, str(Path(tempfile.gettempdir()) / "agent-history")),
+    ):
+        if value != default:
+            pieces.extend([flag, str(value)])
     if args.until:
         pieces.extend(["--until", args.until])
     if args.include_sidechains:
         pieces.append("--include-sidechains")
+    for flag, value in (("--codex-home", args.codex_home), ("--claude-home", args.claude_home)):
+        if value:
+            pieces.extend([flag, str(value)])
     for flag, value, default in (
-        ("--codex-home", args.codex_home, Path.home() / ".codex"),
-        ("--claude-home", args.claude_home, Path.home() / ".claude"),
         ("--pi-home", args.pi_home, Path.home() / ".pi"),
         ("--prime-home", args.prime_home, Path.home() / ".prime"),
-        ("--agy-home", args.agy_home, Path.home() / ".gemini" / "antigravity-cli"),
+        ("--agy-home", args.agy_home, None),
     ):
         if str(value) != str(default):
             pieces.extend([flag, str(value)])
@@ -1703,10 +1825,18 @@ def rebuild_args_for_next_page(args: argparse.Namespace) -> list[str]:
     return pieces
 
 
+def homes_from_args(args: argparse.Namespace) -> tuple[list[Path], list[Path]]:
+    """An explicit home narrows the search to that folder; otherwise every known home is read."""
+    claude = [Path(args.claude_home).expanduser()] if args.claude_home else default_claude_homes()
+    codex = [Path(args.codex_home).expanduser()] if args.codex_home else default_codex_homes()
+    return claude, codex
+
+
 def context_from_args(args: argparse.Namespace, *, command: str) -> RunContext:
     now = local_now()
     since = parse_time_value(args.since, default=now - dt.timedelta(hours=24))
     until = parse_time_value(args.until, default=now)
+    claude_homes, codex_homes = homes_from_args(args)
     return RunContext(
         command=command,
         runtime=args.runtime,
@@ -1714,8 +1844,10 @@ def context_from_args(args: argparse.Namespace, *, command: str) -> RunContext:
         scope=args.scope,
         window=TimeWindow(since=since, until=until),
         output_root=Path(args.output_root).expanduser(),
-        codex_home=Path(args.codex_home).expanduser(),
-        claude_home=Path(args.claude_home).expanduser(),
+        codex_home=codex_homes[0] if codex_homes else Path.home() / ".codex",
+        claude_home=claude_homes[0] if claude_homes else Path.home() / ".claude",
+        claude_homes=claude_homes,
+        codex_homes=codex_homes,
         pi_home=Path(args.pi_home).expanduser(),
         prime_home=Path(args.prime_home).expanduser(),
         limit=args.limit,
@@ -1724,7 +1856,7 @@ def context_from_args(args: argparse.Namespace, *, command: str) -> RunContext:
         max_preview_chars=args.max_preview_chars,
         fmt=args.format,
         include_sidechains=args.include_sidechains,
-        agy_home=Path(args.agy_home).expanduser(),
+        agy_homes=agy_homes_from_args(args),
     )
 
 
@@ -1770,6 +1902,548 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# read: open one session by id and show what happened in it, in order.
+# ---------------------------------------------------------------------------
+
+READ_RUNTIMES = ("claude", "codex", "agy", "prime", "pi")
+READ_DEFAULT_LAST = 40
+READ_PREVIEW_CHARS = 300
+# How much of each entry the readable transcript keeps. Tool output is the
+# bulk of most sessions and is rarely needed whole to follow what happened.
+READ_CAPS = {
+    "user": 6000,
+    "assistant": 4000,
+    "compaction": 8000,
+    "tool call": 1500,
+    "tool result": 1500,
+    "context": 600,
+}
+UUID_AT_END = re.compile(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\.jsonl$")
+SYSTEM_REMINDER_RE = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
+CODEX_CONTEXT_PREFIXES = ("<environment_context>", "<user_instructions>", "<INSTRUCTIONS>", "# AGENTS.md", "<permissions")
+TOOL_INPUT_KEYS = ("command", "cmd", "file_path", "path", "pattern", "url", "query", "skill", "description", "prompt")
+
+
+@dataclass
+class SessionFile:
+    runtime: str
+    session_id: str
+    path: Path
+
+
+def find_session_files(args: argparse.Namespace, ident: str, runtimes: Iterable[str]) -> tuple[list[SessionFile], list[str]]:
+    """Find transcripts whose session id starts with `ident`, by file name only."""
+    claude_homes, codex_homes = homes_from_args(args)
+    found: list[SessionFile] = []
+    searched: list[str] = []
+    wanted = ident.lower()
+    for runtime in runtimes:
+        if runtime == "claude":
+            searched.append(f"{len(claude_homes)} Claude homes")
+            for home in claude_homes:
+                for path in (home / "projects").glob(f"*/{ident}*.jsonl"):
+                    found.append(SessionFile("claude", path.stem, path))
+        elif runtime == "codex":
+            searched.append(f"{len(codex_homes)} Codex homes")
+            for store, pattern in (("sessions", "*/*/*/rollout-"), ("archived_sessions", "rollout-")):
+                for home in existing_unique_dirs(codex_homes, store):
+                    for path in (home / store).glob(f"{pattern}*{ident}*.jsonl"):
+                        match = UUID_AT_END.search(path.name)
+                        if match and match[1].lower().startswith(wanted):
+                            found.append(SessionFile("codex", match[1], path))
+        elif runtime == "agy":
+            homes = agy_homes_from_args(args)
+            searched.append(f"{len(homes)} Antigravity homes")
+            for home in homes:
+                for folder in (home / "brain").glob(f"{ident}*"):
+                    logs = folder / ".system_generated" / "logs"
+                    transcript = logs / "transcript_full.jsonl"
+                    if not transcript.exists():
+                        transcript = logs / "transcript.jsonl"
+                    if transcript.exists():
+                        found.append(SessionFile("agy", folder.name, transcript))
+        elif runtime == "prime":
+            searched.append("Prime")
+            for path in (Path(args.prime_home).expanduser() / "agent" / "sessions").glob(f"{ident}*.jsonl"):
+                if SESSION_UUID_NAME.match(path.name):
+                    found.append(SessionFile("prime", path.stem, path))
+        elif runtime == "pi":
+            searched.append("Pi")
+            for path in (Path(args.pi_home).expanduser() / "agent" / "sessions").glob(f"*/*_{ident}*.jsonl"):
+                match = UUID_AT_END.search(path.name)
+                if match and PI_SESSION_NAME.match(path.name):
+                    found.append(SessionFile("pi", match.group(1), path))
+    return found, searched
+
+
+def tool_input_summary(name: str, payload: Any) -> str:
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except json.JSONDecodeError:
+            return f"{name}: {payload}"
+    if isinstance(payload, dict):
+        picked = [str(payload[key]) for key in TOOL_INPUT_KEYS if isinstance(payload.get(key), (str, list)) and payload.get(key)]
+        if picked:
+            return f"{name}: " + " | ".join(" ".join(p) if isinstance(p, list) else p for p in picked)
+        return f"{name}: {json.dumps(payload, sort_keys=True, default=str)}"
+    return f"{name}: {payload}" if payload is not None else name
+
+
+class EntryLog:
+    def __init__(self) -> None:
+        self.entries: list[dict[str, Any]] = []
+        self.meta: dict[str, Any] = {"cwd": "", "title": ""}
+
+    def add(self, ts: dt.datetime | None, role: str, text: str, line: int | None) -> None:
+        text = (text or "").strip()
+        if text:
+            self.entries.append({"ts": ts, "role": role, "text": text, "line": line})
+
+    def note_cwd(self, cwd: Any) -> None:
+        if cwd and not self.meta["cwd"]:
+            self.meta["cwd"] = str(cwd)
+
+
+def claude_entries(path: Path, errors: list[dict[str, Any]]) -> EntryLog:
+    log = EntryLog()
+    for line_no, row in read_jsonl(path, errors):
+        record_type = str(row.get("type") or "")
+        ts = parse_timestamp(row.get("timestamp"))
+        log.note_cwd(row.get("cwd"))
+        if record_type in {"custom-title", "ai-title"}:
+            log.meta["title"] = row.get("customTitle") or row.get("aiTitle") or log.meta["title"]
+            continue
+        if record_type == "system" and row.get("subtype") == "compact_boundary":
+            log.add(ts, "compaction", "context compacted", line_no)
+            continue
+        # A message the user sends while a turn is running is queued, then absorbed
+        # into that turn; it never becomes an ordinary user row.
+        if record_type == "queue-operation":
+            if row.get("operation") == "remove" and row.get("reason") == "absorbed_mid_turn":
+                text = str(row.get("content") or "")
+                log.add(ts, "context" if text.lstrip().startswith(NOT_TYPED_PREFIXES) else "user", text, line_no)
+            continue
+        if record_type not in {"user", "assistant"}:
+            continue
+        message = row.get("message") if isinstance(row.get("message"), dict) else {}
+        content = message.get("content")
+        if row.get("isCompactSummary"):
+            log.add(ts, "compaction", content_to_text(content), line_no)
+            continue
+        speaker = "user" if record_type == "user" else "assistant"
+        if row.get("isMeta"):
+            speaker = "context"
+        blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
+        for block in blocks if isinstance(blocks, list) else []:
+            if not isinstance(block, dict):
+                continue
+            block_type = block.get("type")
+            if block_type == "text":
+                text = str(block.get("text") or "")
+                if speaker == "user":
+                    text = SYSTEM_REMINDER_RE.sub("", text)
+                log.add(ts, speaker, text, line_no)
+            elif block_type == "tool_use":
+                log.add(ts, "tool call", tool_input_summary(str(block.get("name") or "tool"), block.get("input")), line_no)
+            elif block_type == "tool_result":
+                text = content_to_text(block.get("content"))
+                log.add(ts, "tool result", f"error: {text}" if block.get("is_error") else text, line_no)
+    return log
+
+
+def codex_output_text(output: Any) -> str:
+    if isinstance(output, str):
+        try:
+            parsed = json.loads(output)
+        except json.JSONDecodeError:
+            return output
+        if isinstance(parsed, dict) and isinstance(parsed.get("output"), str):
+            return parsed["output"]
+        return output
+    if isinstance(output, dict):
+        return str(output.get("output") or output.get("content") or json.dumps(output, default=str))
+    return content_to_text(output)
+
+
+def codex_entries(path: Path, errors: list[dict[str, Any]]) -> EntryLog:
+    log = EntryLog()
+    for line_no, row in read_jsonl(path, errors):
+        ts = parse_timestamp(row.get("timestamp"))
+        row_type = row.get("type")
+        payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+        if row_type == "session_meta":
+            log.note_cwd(payload.get("cwd"))
+            continue
+        if row_type == "compacted":
+            log.add(ts, "compaction", str(payload.get("message") or "context compacted"), line_no)
+            continue
+        if row_type != "response_item":
+            continue
+        payload_type = payload.get("type")
+        if payload_type == "message":
+            role = str(payload.get("role") or "")
+            text = content_to_text(payload.get("content"))
+            if role == "user":
+                log.add(ts, "context" if text.lstrip().startswith(CODEX_CONTEXT_PREFIXES) else "user", text, line_no)
+            elif role == "assistant":
+                log.add(ts, "assistant", text, line_no)
+            else:
+                log.add(ts, "context", text, line_no)
+        elif payload_type in {"function_call", "custom_tool_call"}:
+            name = str(payload.get("name") or "tool")
+            log.add(ts, "tool call", tool_input_summary(name, payload.get("arguments", payload.get("input"))), line_no)
+        elif payload_type == "local_shell_call":
+            action = payload.get("action") if isinstance(payload.get("action"), dict) else {}
+            log.add(ts, "tool call", tool_input_summary("shell", action), line_no)
+        elif payload_type in {"function_call_output", "custom_tool_call_output", "local_shell_call_output"}:
+            log.add(ts, "tool result", codex_output_text(payload.get("output")), line_no)
+        elif payload_type == "web_search_call":
+            log.add(ts, "tool call", tool_input_summary("web_search", payload.get("action")), line_no)
+    return log
+
+
+def agy_entries(path: Path, errors: list[dict[str, Any]]) -> EntryLog:
+    log = EntryLog()
+    for line_no, step in read_jsonl(path, errors):
+        ts = parse_timestamp(step.get("created_at"))
+        step_type = str(step.get("type") or "")
+        content = str(step.get("content") or "")
+        if step_type == "USER_INPUT":
+            log.add(ts, "user", agy_user_text(content), line_no)
+        elif step_type == "PLANNER_RESPONSE":
+            log.add(ts, "assistant", content, line_no)
+            for call in step.get("tool_calls") or []:
+                if isinstance(call, dict):
+                    log.add(ts, "tool call", agy_tool_call_text(call).replace("\n", " | "), line_no)
+        elif step_type == "GENERIC":
+            log.add(ts, "tool result", content, line_no)
+        elif step_type == "SYSTEM_MESSAGE":
+            log.add(ts, "context", content, line_no)
+    return log
+
+
+def pi_prime_entries(path: Path, errors: list[dict[str, Any]]) -> EntryLog:
+    log = EntryLog()
+    for line_no, row in read_jsonl(path, errors):
+        row_type = str(row.get("type") or "")
+        ts = parse_timestamp(row.get("timestamp"))
+        if row_type == "session":
+            log.note_cwd(row.get("cwd"))
+        elif row_type == "session_info":
+            log.meta["title"] = str(row.get("name") or log.meta["title"])
+        elif row_type == "compaction":
+            log.add(ts, "compaction", str(row.get("summary") or "context compacted"), line_no)
+        elif row_type == "message":
+            message = row.get("message") if isinstance(row.get("message"), dict) else {}
+            role = str(message.get("role") or "")
+            content = message.get("content")
+            if role in {"toolResult", "tool"}:
+                log.add(ts, "tool result", session_message_text(content), line_no)
+                continue
+            log.add(ts, "user" if role == "user" else "assistant", session_message_text(content, text_only=True), line_no)
+            for block in content if isinstance(content, list) else []:
+                if isinstance(block, dict) and block.get("type") == "toolCall":
+                    log.add(ts, "tool call", tool_input_summary(str(block.get("name") or "tool"), block.get("arguments")), line_no)
+        elif row_type == "custom_message" and row.get("customType") == "agent_message":
+            log.add(ts, "context", session_message_text(row.get("content")), line_no)
+    return log
+
+
+READ_PARSERS = {
+    "claude": claude_entries,
+    "codex": codex_entries,
+    "agy": agy_entries,
+    "prime": pi_prime_entries,
+    "pi": pi_prime_entries,
+}
+
+
+def cap_keeping_ends(text: str, max_chars: int) -> str:
+    """Cut the middle of long output: tool results end with what matters most
+    (a test summary, an exit status, the error)."""
+    if len(text) <= max_chars:
+        return text
+    head = max_chars * 2 // 3
+    tail = max_chars - head
+    return f"{text[:head]}\n[... {len(text) - max_chars} characters cut ...]\n{text[-tail:]}"
+
+
+def file_newest_first(files: list[SessionFile]) -> list[SessionFile]:
+    return sorted(files, key=lambda item: (file_mtime(item.path) or dt.datetime.min.replace(tzinfo=dt.timezone.utc)), reverse=True)
+
+
+# A continued Claude session opens with a summary that names the transcript it
+# came from: "... read the full transcript at: /path/<id>.jsonl".
+FULL_TRANSCRIPT_RE = re.compile(r"full transcript at:\s*`?(\S+?\.jsonl)`?")
+NOT_TYPED_PREFIXES = ("<task-notification", "<local-command", "Caveat:", "[Request interrupted")
+COMMAND_RE = re.compile(r"<command-name>\s*(\S+?)\s*</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
+
+
+def earlier_transcript(log: EntryLog, session_id: str) -> Path | None:
+    for entry in log.entries:
+        if entry["role"] != "compaction":
+            continue
+        for match in FULL_TRANSCRIPT_RE.finditer(entry["text"]):
+            named = Path(match.group(1))
+            if session_id not in named.name:
+                return named
+    return None
+
+
+def session_chain(args: argparse.Namespace, runtime: str, session_id: str, log: EntryLog) -> list[dict[str, Any]]:
+    """The earlier sessions this one continues, nearest first, back to where the work started."""
+    chain: list[dict[str, Any]] = []
+    seen = {session_id}
+    current_log, current_id = log, session_id
+    while runtime == "claude" and len(chain) < 20:
+        named = earlier_transcript(current_log, current_id)
+        if named is None:
+            break
+        match = UUID_AT_END.search(named.name)
+        earlier_id = match.group(1) if match else named.stem
+        if earlier_id in seen:
+            break
+        seen.add(earlier_id)
+        path: Path | None = named if named.exists() else None
+        if path is None:
+            found, _ = find_session_files(args, earlier_id, ["claude"])
+            path = file_newest_first(found)[0].path if found else None
+        item: dict[str, Any] = {"id": earlier_id, "path": path, "named": named, "log": None}
+        chain.append(item)
+        if path is None:
+            break
+        item["log"] = claude_entries(path, [])
+        current_log, current_id = item["log"], earlier_id
+    return chain
+
+
+def standing_rule_places(args: argparse.Namespace, runtime: str, path: Path, cwd: str) -> tuple[list[str], list[str]]:
+    """Memory folders and instruction files that hold the user's standing rules for this session."""
+    memory: list[Path] = []
+    files: list[Path] = []
+    # The project folder and the folders above it, up to the home folder: Claude
+    # keys memory by the repo root, and instruction files stack up the tree.
+    folders: list[Path] = []
+    if cwd:
+        here = Path(cwd)
+        for folder in [here, *here.parents]:
+            if folder == Path.home() or folder == folder.parent:
+                break
+            folders.append(folder)
+    if runtime == "claude":
+        claude_homes, _ = homes_from_args(args)
+        slugs = [path.parent.name] + [re.sub(r"[^A-Za-z0-9]", "-", str(folder)) for folder in folders]
+        memory = [home / "projects" / slug / "memory" for slug in dict.fromkeys(slugs) for home in claude_homes]
+        files = [path.parent.parent.parent / "CLAUDE.md", Path.home() / ".claude" / "CLAUDE.md"]
+    elif runtime == "codex":
+        _, codex_homes = homes_from_args(args)
+        files = [home / "AGENTS.md" for home in codex_homes]
+    for folder in folders:
+        files += [folder / "AGENTS.md", folder / "CLAUDE.md"]
+
+    def existing(paths: list[Path], is_dir: bool) -> list[str]:
+        out, seen = [], set()
+        for item in paths:
+            ok = (item.is_dir() and any(item.iterdir())) if is_dir else item.is_file()
+            key = str(item.resolve()) if ok else ""
+            if ok and key not in seen:
+                seen.add(key)
+                out.append(str(item))
+        return out
+
+    return existing(memory, True), existing(files, False)
+
+
+def typed_messages(sources: list[tuple[str, EntryLog]]) -> list[dict[str, Any]]:
+    """What the user typed, oldest session first: no tool output, summaries or notifications."""
+    out: list[dict[str, Any]] = []
+    for sid, log in sources:
+        for entry in log.entries:
+            if entry["role"] != "user":
+                continue
+            text = entry["text"].strip()
+            if text.startswith(NOT_TYPED_PREFIXES):
+                continue
+            command = COMMAND_RE.search(text) if text.startswith("<command-") else None
+            if command:
+                text = f"{command.group(1)} {(command.group(2) or '').strip()}".strip()
+            out.append(dict(entry, text=text, session=sid))
+    return out
+
+
+def session_matches(args: argparse.Namespace) -> tuple[str, list[SessionFile], list[str]]:
+    ident = args.session.strip()
+    if len(ident) < 8 or not re.fullmatch(r"[0-9A-Za-z-]+", ident):
+        raise HistoryError("give the session id, or at least its first 8 characters")
+    if re.fullmatch(r"[0-9a-fA-F-]+", ident):
+        ident = ident.lower()
+    found, searched = find_session_files(args, ident, [args.runtime] if args.runtime else READ_RUNTIMES)
+    return ident, found, searched
+
+
+def cmd_locate(args: argparse.Namespace) -> int:
+    ident, found, searched = session_matches(args)
+    machine = history_fleet.worker_machine or "local"
+    unique = {(item.runtime, item.session_id, item.path.resolve()): item for item in found}
+    for item in unique.values():
+        if args.format == "jsonl":
+            print(json.dumps(dict(machine=machine, runtime=item.runtime, session_id=item.session_id, path=str(item.path))))
+        else:
+            print(f"{machine} | {item.runtime} | {item.session_id} | {item.path}")
+            print(f"read: {read_command(args, item.runtime, item.session_id, pin_runtime=True)}")
+    if not found and args.format != "jsonl":
+        print(f"NO_MATCH {ident} on {machine} ({', '.join(searched)})")
+    return 0 if found else 1
+
+
+def read_command(args: argparse.Namespace, runtime: str, ident: str, *, pin_runtime: bool = False) -> str:
+    parts = [ident]
+    if pin_runtime or args.runtime:
+        parts.extend(["--runtime", runtime])
+    home = getattr(args, runtime + "_home", None)
+    if home and (runtime not in {"pi", "prime"} or Path(home) != Path.home() / ("." + runtime)):
+        parts.extend(["--" + runtime + "-home", str(home)])
+    return history_fleet.followup("read") + " " + shlex.join(parts)
+
+
+def cmd_read(args: argparse.Namespace) -> int:
+    ident, found, searched = session_matches(args)
+    by_id: dict[tuple[str, str], list[SessionFile]] = {}
+    for item in found:
+        by_id.setdefault((item.runtime, item.session_id), []).append(item)
+
+    if not by_id:
+        print(f"NO_MATCH agent-history read: no session id starting {ident} in {', '.join(searched)} on this machine")
+        if not history_fleet.worker_machine:
+            print(f"find its machine: {history_fleet.followup('locate')} {ident}")
+        return 1
+    if len(by_id) > 1:
+        print(f"ERROR agent-history read: {len(by_id)} sessions start with {ident}; give more of the id")
+        for (runtime, session_id), files in list(by_id.items())[:10]:
+            print(f"{runtime} | {session_id} | {file_newest_first(files)[0].path}")
+        return 2
+
+    (runtime, session_id), files = next(iter(by_id.items()))
+    ordered = file_newest_first(files)
+    chosen = ordered[0]
+    errors: list[dict[str, Any]] = []
+    log = READ_PARSERS[runtime](chosen.path, errors)
+    if runtime == "agy":
+        info = agy_conversations(chosen.path.parents[4], errors, session_id).get(session_id, {})
+        log.meta["title"] = log.meta["title"] or info.get("title", "")
+        log.note_cwd(info.get("cwd"))
+
+    # An entry without its own time (some tool output) belongs to the entry before it.
+    last_ts: dt.datetime | None = None
+    for entry in log.entries:
+        entry["ts"] = entry["ts"] or last_ts
+        last_ts = entry["ts"]
+
+    chain = session_chain(args, runtime, session_id, log)
+    memory_dirs, rule_files = standing_rule_places(args, runtime, chosen.path, log.meta["cwd"])
+    if args.yours:
+        sources = [(item["id"], item["log"]) for item in reversed(chain) if item["log"] is not None]
+        entries = typed_messages(sources + [(session_id, log)])
+    else:
+        entries = log.entries
+    after = parse_time_value(args.after) if args.after else None
+    if after is not None:
+        # Times print to the second, so compare at that precision or the last
+        # entry of the previous read comes back again.
+        entries = [entry for entry in entries if entry["ts"] is not None and entry["ts"].replace(microsecond=0) > after]
+    last_n = args.last if args.last is not None else (0 if args.yours else READ_DEFAULT_LAST)
+    preview_chars = args.max_preview_chars or (2000 if args.yours else READ_PREVIEW_CHARS)
+    shown = entries[-last_n:] if last_n > 0 else entries
+
+    ctx = RunContext(
+        command="read",
+        runtime=runtime,
+        cwd=Path(os.getcwd()),
+        scope="session",
+        window=None,
+        output_root=Path(args.output_root).expanduser(),
+        codex_home=Path.home(),
+        claude_home=Path.home(),
+        pi_home=Path.home(),
+        prime_home=Path.home(),
+        limit=last_n,
+        page=1,
+        max_preview_chars=preview_chars,
+        fmt="summary",
+        include_sidechains=False,
+    )
+    run_dir = ensure_run_dir(ctx)
+    first_ts = next((e["ts"] for e in log.entries if e["ts"]), None)
+    activity = f"{iso_or_empty(first_ts) or 'unknown'} to {iso_or_empty(last_ts) or 'unknown'}"
+    header = [
+        f"session: {runtime} {session_id}",
+        f"title: {log.meta['title'] or '-'}",
+        f"project: {log.meta['cwd'] or '-'}",
+        f"activity: {activity}",
+        f"transcript: {chosen.path}",
+    ]
+    if len(ordered) > 1:
+        header.append("older copies: " + ", ".join(str(item.path) for item in ordered[1:]))
+    for index, item in enumerate(chain):
+        where = str(item["path"]) if item["path"] else f"(not on this machine: {item['named']})"
+        header.append(f"{'continues' if index == 0 else '  which continues'}: {item['id']} {where}")
+    if memory_dirs:
+        header.append("memory: " + ", ".join(memory_dirs))
+    if rule_files:
+        header.append("instructions: " + ", ".join(rule_files))
+    read_again = read_command(args, runtime, session_id)
+    if chain and not args.yours:
+        header.append(f"everything the user wrote, from the first session: {read_again} --yours")
+
+    transcript_md = run_dir / ("yours.md" if args.yours else "transcript.md")
+    with transcript_md.open("w", encoding="utf-8") as handle:
+        handle.write(f"# {runtime} session {session_id}\n\n")
+        handle.write("\n".join(f"- {line}" for line in header[1:]) + "\n")
+        scope_note = f"entries after {iso_or_empty(after)}" if after else "every entry"
+        what = "the user's own messages, from the first session on" if args.yours else scope_note
+        handle.write(f"- this file: {what}; long entries are cut\n\n")
+        for entry in entries:
+            cap = READ_CAPS.get(entry["role"], 2000)
+            if entry["role"] == "tool result":
+                text = cap_keeping_ends(entry["text"], cap)
+            else:
+                text, _ = cap_text(entry["text"], cap)
+            where = f" · {entry['session']}" if args.yours else ""
+            handle.write(f"### {iso_or_empty(entry['ts']) or 'unknown-time'} · {entry['role']}{where}\n\n{text}\n\n")
+    write_jsonl(
+        run_dir / "entries.jsonl",
+        [dict(entry, ts=iso_or_empty(entry["ts"]), text=cap_text(entry["text"])[0]) for entry in entries],
+    )
+    write_jsonl(run_dir / "errors.jsonl", errors)
+
+    span = f" after {iso_or_empty(after)}" if after else ""
+    kind = "messages from the user" if args.yours else "entries"
+    print(
+        f"OK agent-history read: {len(entries)} {kind}{span}; showing the last {len(shown)}; "
+        f"run={run_dir}"
+    )
+    for line in header:
+        print(line)
+    print(f"readable copy: {transcript_md}")
+    print("")
+    for entry in shown:
+        text = entry["text"]
+        if entry["role"] == "tool result":
+            text = cap_keeping_ends(re.sub(r"\s+", " ", text).strip(), preview_chars)
+        who = f"{entry['session'][:8]} | user" if args.yours else entry["role"]
+        print(f"{iso_or_empty(entry['ts']) or 'unknown-time'} | {who} | {preview_text(text, preview_chars + 40)}")
+    print("")
+    if len(shown) < len(entries):
+        print(f"earlier entries: {transcript_md}")
+    newest = entries[-1]["ts"] if args.yours and entries else last_ts
+    if newest is not None:
+        flag = " --yours" if args.yours else ""
+        print(f"next time: {read_again}{flag} --after {iso_or_empty(newest)}")
+    return 0
+
+
 def add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--runtime", required=True, choices=("codex", "claude", "pi", "prime", "agy"))
     parser.add_argument("--cwd", default=os.getcwd())
@@ -1782,12 +2456,17 @@ def add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--page", type=int, default=1)
     parser.add_argument("--format", default="summary", choices=("summary", "jsonl"))
     parser.add_argument("--max-preview-chars", type=int, default=DEFAULT_PREVIEW_CHARS)
+    add_home_options(parser)
+
+
+def add_home_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--output-root", default=str(Path(tempfile.gettempdir()) / "agent-history"))
-    parser.add_argument("--codex-home", default=str(Path.home() / ".codex"))
-    parser.add_argument("--claude-home", default=str(Path.home() / ".claude"))
+    # No default: without the flag, every Codex or Claude home on the machine is read.
+    parser.add_argument("--codex-home", default=None, help="read only this Codex home")
+    parser.add_argument("--claude-home", default=None, help="read only this Claude config folder")
     parser.add_argument("--pi-home", default=str(Path.home() / ".pi"))
     parser.add_argument("--prime-home", default=str(Path.home() / ".prime"))
-    parser.add_argument("--agy-home", default=str(Path.home() / ".gemini" / "antigravity-cli"))
+    parser.add_argument("--agy-home", default=None, help="read only this native Antigravity CLI home")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1803,6 +2482,23 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--regex", default=None)
     search.set_defaults(func=execute_search_command)
 
+    read = sub.add_parser("read", help="open one session by its id or id prefix and show what happened in it")
+    read.add_argument("session", help="session or thread id, or at least its first 8 characters")
+    read.add_argument("--runtime", default=None, choices=READ_RUNTIMES, help="look only in this runtime")
+    read.add_argument("--after", default=None, help="only entries after this time, e.g. the 'next time' value of the last read")
+    read.add_argument("--yours", action="store_true", help="only what the user typed, across this session and the earlier sessions it continues")
+    read.add_argument("--last", type=int, default=None, help=f"entries to print; 0 prints all (default {READ_DEFAULT_LAST}, all with --yours)")
+    read.add_argument("--max-preview-chars", type=int, default=None)
+    add_home_options(read)
+    read.set_defaults(func=cmd_read)
+
+    locate = sub.add_parser("locate", help="find the machines holding a transcript by ID; searches filenames only")
+    locate.add_argument("session")
+    locate.add_argument("--runtime", choices=READ_RUNTIMES)
+    locate.add_argument("--format", default="summary", choices=("summary", "jsonl"))
+    add_home_options(locate)
+    locate.set_defaults(func=cmd_locate)
+
     show = sub.add_parser("show")
     show.add_argument("--run", required=True)
     show.add_argument("--id", required=True)
@@ -1810,15 +2506,32 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("--raw", action="store_true")
     show.add_argument("--max-chars", type=int, default=2000)
     show.set_defaults(func=cmd_show)
+    for child in sub.choices.values():
+        child.add_argument("--machine", help="machines skill name or alias, local, or all (locate defaults to all)")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    worker = argv == ["--history-worker"]
+    if worker:
+        request = json.load(sys.stdin)
+        argv = request["argv"]
+        history_fleet.worker_machine = request["machine"]
     args = parser.parse_args(argv)
     try:
-        return args.func(args)
-    except HistoryError as exc:
+        if worker:
+            if request.get("cwd") is not None:
+                args.cwd = request["cwd"]
+        else:
+            selector = args.machine or ("all" if args.command == "locate" else "local")
+            if selector.casefold() != "local":
+                return history_fleet.dispatch(args, argv, selector)
+        status = args.func(args)
+        # SSH also returns code 1 for a Python crash. Reserve 4 for a confirmed miss.
+        return 4 if worker and status == 1 else status
+    except (HistoryError, ValueError) as exc:
         print(f"ERROR agent-history {getattr(args, 'command', 'unknown')}: {exc}")
         return 2
 

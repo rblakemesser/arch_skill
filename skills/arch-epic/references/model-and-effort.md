@@ -42,8 +42,8 @@ Example table:
 
 ```text
 epic_planner: claude fable 5.1 high
-implementation_worker: codex gpt-6.1-sol xhigh
-critic: codex gpt-6.1-sol xhigh
+implementation_worker: codex gpt-6.2-sol xhigh
+critic: codex gpt-6.2-sol xhigh
 poll_seconds: 180
 quiet_floor_seconds: 900
 stuck_floor_seconds: 1800
@@ -77,9 +77,8 @@ the same doctrine used by Stepwise and fresh-consult:
 
 - preserve model family and numeric version exactly
 - infer runtime only from unambiguous family evidence
-- accept `astra`, `luna`, and `terra` as exact Codex models and use
-  `gpt-6.1-sol` when a Codex role omits its model; use `xhigh` when that Sol
-  role also omits effort
+- accept `astra`, `luna`, and `terra` as exact Codex models; with no model or
+  level named, choose both with `$model-routing`
 - inspect `codex debug models` when ordinary Codex model availability matters
 - resolve `fugu` and `fugu-xhigh` as Codex profiles, not model-list ids
 - inspect `grok models` when Grok model availability matters
@@ -88,10 +87,11 @@ the same doctrine used by Stepwise and fresh-consult:
 - resolve Kimi/K3 wording to `runtime=kimi`, `model=kimi-code/k3`; default an
   omitted Kimi effort to `max`
 - inspect `kimi provider list --json` when Kimi model availability matters
-- resolve Argon, Gemini, Antigravity, and agy wording to `runtime=agy`,
+- resolve Carbon, Gemini, Antigravity, and agy wording to `runtime=agy`,
+  `model=gemini-4-carbon`, and Argon wording to `runtime=agy`,
   `model=gemini-4-argon`; default an omitted agy effort to `high`
-- inspect `agy models` when agy model availability matters; it lists Argon only
-  for a Google AI Ultra sign-in
+- inspect `agy models` when agy model availability matters; it lists Carbon and
+  Argon only for a Google AI Ultra sign-in
 - prefer `claude-<family>-<version-with-hyphens>` for supported Claude
   family+version
   phrases
@@ -108,15 +108,15 @@ that deliberate value selects the external harness. They are valid when they
 include a role:
 
 - "planner on Claude Fable 5.1 high"
-- "implementation worker on Codex gpt-6.1-sol xhigh"
+- "implementation worker on Codex gpt-6.2-sol xhigh"
 - "implementation worker on Luna xhigh"
 - "critic on Terra high"
 - "implementation worker on Codex Fugu Ultra xhigh"
 - "planner on Grok Build high"
 - "implementation worker on Kimi K3 max"
-- "critic on Gemini 4 Argon high"
-- "critics on gpt-6.1-sol xhigh"
-- "codex gpt-6.1-sol high everywhere"
+- "critic on Gemini 4 Carbon high"
+- "critics on gpt-6.2-sol xhigh"
+- "codex gpt-6.2-sol high everywhere"
 
 If the user gives one complete "everywhere" value, the orchestrator may fill
 all three required roles with that value, but it must announce the interpretation before
@@ -126,14 +126,12 @@ running.
 
 Treat model text as intent, not a loose alias:
 
-- `sol`, `astra`, `luna`, and `terra` normalize to `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`, and
-  `gpt-5.6-terra`. Compact forms such as `GPT6LUNAXI` and `GPT56TERRAXI`
-  preserve the named variant and imply `xhigh`. A Codex role with no model or
-  profile uses `gpt-6.1-sol`, reported with `model_source=default`. If that Sol
-  role also omits effort, use `xhigh` and report
-  `effort_source=preference_default`.
+- `sol`, `astra`, `luna`, and `terra` normalize to `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`, and
+  `gpt-6.1-terra`. Compact forms such as `GPT6LUNAXI` and `GPT56TERRAXI`
+  preserve the named variant and imply `xhigh`. With no model or level named,
+  choose both with `$model-routing`; the resolver's last resort on a Codex lane is `gpt-6.2-sol` at `xhigh`, reported with `model_source=default` and `effort_source=preference_default`.
 - An explicit `gpt-6-luna` may normalize to `gpt-6-luna`; it must not
-  become `gpt-6.1-sol`, `gpt-5.4`, or `gpt-5.5`.
+  become `gpt-6.2-sol`, `gpt-5.4`, or `gpt-5.5`.
 - `gpt 5.3 codex` may normalize to `gpt-5.3-codex`.
 - `fugu` and `fugu-ultra` are Codex profile names; preserve them as `fugu` and
   `fugu-ultra` and launch them with `codex exec -p`.
@@ -149,17 +147,18 @@ Treat model text as intent, not a loose alias:
 - `kimi`, `kimi code`, `kimi k3`, `k3`, and `moonshot` normalize to
   `runtime=kimi`, `model=kimi-code/k3`. Do not auto-resolve older
   Kimi-for-coding/K2.7 aliases.
-- `argon`, `gemini`, `gemini 4 argon`, `antigravity`, and `agy` normalize to
-  `runtime=agy`, `model=gemini-4-argon`; `gemini flash` becomes
+- `carbon`, `gemini`, `gemini 4 carbon`, `antigravity`, and `agy` normalize to
+  `runtime=agy`, `model=gemini-4-carbon`; `argon` and `gemini 4 argon` become
+  `gemini-4-argon`; `gemini flash` becomes
   `gemini-3.8-flash` only when named. A natural Gemini version that is not in
-  the catalog, such as `gemini 4.5 argon`, fails loud rather than being
+  the catalog, such as `gemini 4.5 carbon` or `gemini 4.5 argon`, fails loud rather than being
   rewritten. agy runs only Gemini models: the Claude and GPT-OSS models it also
   lists never run through it, so `agy opus` names two runtime families.
 - Bare `composer`, `composer 2.5`, or bare `2.5` is ambiguous unless the user
   explicitly names Cursor Agent or Grok in the same execution choice.
 - If the user says `gpt 5.4`, `gpt 5.5`, or a variant of either while choosing
   a model, do not execute it. Say that the old model is blocked and ask whether
-  they meant `gpt-6.1-sol`. This is an intent check, not an alias rule: do not
+  they meant `gpt-6.2-sol`. This is an intent check, not an alias rule: do not
   rewrite the version yourself.
 - Family-only supported Claude aliases such as `fable` or `opus` are allowed
   only when the user did not pin a version.
@@ -209,17 +208,18 @@ latest-session, model, effort, or provider fallback.
 Always print the raw-to-resolved mapping before execution:
 
 ```text
-planner: "codex" -> runtime=codex, model=gpt-6.1-sol, effort=xhigh, model_source=default, effort_source=preference_default
-critic: "codex gpt-6.1-sol xhigh" -> runtime=codex, model=gpt-6.1-sol, effort=xhigh
-implementation_worker: "codex high" -> runtime=codex, model=gpt-6.1-sol, effort=high, model_source=default
+planner: "codex" -> runtime=codex, model=gpt-6.2-sol, effort=xhigh, model_source=default, effort_source=preference_default
+critic: "codex gpt-6.2-sol xhigh" -> runtime=codex, model=gpt-6.2-sol, effort=xhigh
+implementation_worker: "codex high" -> runtime=codex, model=gpt-6.2-sol, effort=high, model_source=default
 implementation_worker: "luna xhigh" -> runtime=codex, model=gpt-6-luna, effort=xhigh
-critic: "terra high" -> runtime=codex, model=gpt-5.6-terra, effort=high
+critic: "terra high" -> runtime=codex, model=gpt-6.1-terra, effort=high
 critic: "Fugu Ultra xhigh" -> runtime=codex, model=fugu-ultra, codex_profile=fugu-ultra, effort=xhigh
 planner: "Claude Fable 5.1 high" -> runtime=claude, model=claude-fable-5-1, effort=high
 implementation_worker: "Grok Build high" -> runtime=grok, model=grok-4.6, effort=high
 implementation_worker: "Kimi K3 high" -> runtime=kimi, model=kimi-code/k3, effort=high
 critic: "Kimi" -> runtime=kimi, model=kimi-code/k3, effort=max, effort_source=model_default
-implementation_worker: "Gemini 4 Argon medium" -> runtime=agy, model=gemini-4-argon, effort=medium
+implementation_worker: "Gemini 4 Carbon medium" -> runtime=agy, model=gemini-4-carbon, effort=medium
+critic: "Carbon" -> runtime=agy, model=gemini-4-carbon, effort=high, effort_source=preference_default
 critic: "Argon" -> runtime=agy, model=gemini-4-argon, effort=high, effort_source=preference_default
 ```
 
@@ -240,12 +240,11 @@ choices control real external processes and model budget.
 - implementation_worker: edits code/docs and runs verification
 - critic: checks North Star, plan readiness, completion, and scope drift
 
-Please give runtime plus any non-default effort for each role and a
-model/profile outside the Codex, Kimi, and agy defaults, or say which roles
-should be "same as" another role. A Codex role with no model uses
-gpt-6.1-sol, and that Sol role uses xhigh when effort is omitted; a Kimi role
-uses kimi-code/k3 and defaults an omitted effort to max; an agy role uses
-gemini-4-argon and defaults an omitted effort to high. Ordinary critic
+Please give runtime for each role, plus any model or effort you want to name,
+or say which roles should be "same as" another role. I will choose any model
+or level you leave out; a Kimi role uses kimi-code/k3 and defaults an omitted
+effort to max; an agy role uses gemini-4-carbon and defaults an omitted effort
+to high. Ordinary critic
 failures resume the exact relevant planner or implementation worker session;
 there is no separate repair-worker choice in new external-harness policies.
 ```
@@ -272,4 +271,4 @@ Changing any role mid-run creates a new policy hash. The orchestrator must log
 the change in the epic Decision Log and apply it only to future child runs.
 Past worker and critic artifacts keep the invocation they actually used.
 
-Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: default omitted Codex models and bare `sol` to `gpt-6.1-sol` at `xhigh`. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.
+Apply the Codex preference in `../../_shared/agent-orchestration-policy.md`: `$model-routing` chooses for a Codex lane, and bare `sol` means the newest Sol. Preserve explicit model versions and effort choices; do not redirect Sol requests to Astra.

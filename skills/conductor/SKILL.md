@@ -36,8 +36,8 @@ log beside the plan is its durable memory.
   native child inherits the parent's model unless the dispatch pins
   its model and thinking level; a pinned child bills its own. Pin the profile
   or take the external lane, and never route bulk work to an unpinned native
-  child. When the fleet profile is the parent's own, the inherited native child
-  already carries it and counts as pinned for every rule in this skill.
+  child, even when the fleet profile matches the parent's own: stating both
+  values is what makes the setting a choice.
 - The parent is the scope judge. Workers are genuinely smart but
   over-scope and over-iterate; the parent trims every proposal to the
   smallest sufficient solution and holds the approved boundary against
@@ -117,18 +117,17 @@ log beside the plan is its durable memory.
   host cannot enforce. An unpinned native child runs the conductor's own
   profile, so pin the selected model and effort before assigning bulk reading. Honor explicit user choices in both directions.
 - Model and thinking level are first-class worker values on both lanes, drawn
-  from one vocabulary, and the user normally supplies them. A Codex worker
-  with no named model defaults to `gpt-6.1-sol`, and an omitted level on that
-  Sol worker defaults to `xhigh`; a Kimi worker with omitted model and level
-  defaults to `kimi-code/k3` at `max`, and an agy worker to `gemini-4-argon`
-  at `high`. Accept `sol`, `astra`, `luna`, and `terra` as
-  `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`, and `gpt-5.6-terra`. Ask one consolidated
+  from one vocabulary, and the user normally supplies them. With no model or
+  level named, choose both with `$model-routing`. Kimi and agy lanes keep their
+  harness defaults (`kimi-code/k3` at `max`, `gemini-4-carbon` at `high`). Accept
+  `sol`, `astra`, `luna`, and `terra` as
+  `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`, and `gpt-6.1-terra`. Ask one consolidated
   question only for load-bearing missing values. Provider routing remains:
   Codex runs GPT/GBT/OpenAI ids and Fugu profiles, Claude Code runs supported
   Claude models, Cursor Agent runs `composer-2.5-fast`, natural Grok wording
   resolves to `grok-4.6`, Kimi runs `kimi-code/k3` with an omitted-level
   default of `max`, and the Antigravity CLI (`agy`) runs Gemini models,
-  `gemini-4-argon` by default, with an omitted-level default of `high`.
+  `gemini-4-carbon` by default, with an omitted-level default of `high`.
   Explicit legacy Grok ids remain exact and discovery-gated.
   Announce the resolved model, thinking level, and lane before the first
   launch, and never change any of the three silently mid-run.
@@ -172,16 +171,16 @@ log beside the plan is its durable memory.
   independent review gate start as new clean children on the selected worker
   profile, never on an unpinned native child, because review reading is the
   largest block of bulk tokens in the run.
-- Native model, thinking level, and starting context are all explicit at
-  dispatch — the first two stated, or under the inherited fleet deliberately
-  omitted so the host supplies the parent's own, with the resolved values recorded
-  in the log. Codex states `fork_turns` — `"none"` for a clean phase worker or
-  critic, a positive count for deliberately bounded chat context, `"all"` only
-  when the whole conversation is genuinely required — because omitting it
-  currently inherits everything. Claude uses a clean named subagent by default;
-  an explicit conversation fork means full inherited conversation and also
-  forces the parent's model, while a skill with `context: fork` is an isolated
-  clean subagent context. Prime Agent children are always clean, so a
+- A fresh native child states its model, thinking level, and starting context
+  at dispatch, with the resolved values recorded in the log. A fork takes the
+  parent's model and thinking level and can't be lowered, so it is chosen
+  knowing it runs at that setting, which the log records too. Codex states
+  `fork_turns` — `"none"` for a clean phase worker or critic, a positive count
+  for deliberately bounded chat context, `"all"` only when the whole
+  conversation is genuinely required — because omitting it currently inherits
+  everything. Claude uses a clean named subagent by default; an explicit
+  conversation fork means full inherited conversation, while a skill with
+  `context: fork` is an isolated clean subagent context. Prime Agent children are always clean, so a
   load-bearing recent decision goes in the brief. Context choice never implies
   permissions, capabilities, or worktree isolation.
 - The parent owns decomposition, external fanout, and integration. Confirm
@@ -298,12 +297,9 @@ log beside the plan is its durable memory.
 5. Read `../_shared/scope-and-convergence.md`.
 6. Resolve the artifact path, boundary (whole plan unless the user named a
    phase range), the worker profile, per-role lane and starting context, max
-   parallelism, wave cap, and cold-verifier toggle. When the parent is a model
-   this repo does not name, the fleet profile is the parent's own model and
-   thinking level; `../_shared/agent-orchestration-policy.md` owns what "name"
-   means here. Otherwise the fleet profile defaults to Codex `gpt-6.1-sol` at
-   `xhigh`; a user-named provider swaps the whole fleet — Kimi to `kimi-code/k3`
-   at `max`, agy (Gemini) to `gemini-4-argon` at `high`, Grok to `grok-4.6`,
+   parallelism, wave cap, and cold-verifier toggle. The fleet profile comes
+   from `$model-routing`; a user-named provider swaps the whole fleet — Kimi to `kimi-code/k3`
+   at `max`, agy (Gemini) to `gemini-4-carbon` at `high` (or `gemini-4-argon` when Argon is named), Grok to `grok-4.6`,
    Cursor to `composer-2.5-fast`, Claude to a supported Claude model. Then
    pick the lane per
    `references/delegation-and-monitoring.md`: a native child when this host

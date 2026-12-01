@@ -21,7 +21,7 @@ named at invocation is a deliberate exact choice; a house default such as
 Astra xhigh does not override it. If the effort word is not one the named
 model offers (xhigh for a Claude model, say), use that model's nearest level
 and say so in the receipt; that is reading the name, not substituting. A seat
-the user did not name is GPT-6 Astra Pro, unless the calling skill sets its
+the user did not name is GPT-6 Astra Pro (owner direction, 2026-09-30: a ChatGPT consultation, and Astra Pro stays Astra Pro wherever it is specified), unless the calling skill sets its
 own defaults, as `milestone-to-pr` does. A seat renamed mid-run applies from
 the next consultation; record the change in the worklog and carry it into
 the goal, the unblocker charter, and active briefs. `epic-to-prs` names the
@@ -32,7 +32,7 @@ seats once for the epic; child issues inherit them.
 Pro is GPT-6 Astra with the literal `Pro` option, power 5 of 5, and Extended
 thinking where offered, in ChatGPT's `Chat` surface, reached through
 `$chatgpt-web` with `$browseros` applied. Use only the consultation profiles,
-the BrowserOS profiles labeled `Pro 1`, `Pro2`, and so on; never the user's
+the BrowserOS neo profiles labeled `Pro 1`, `Pro2`, and so on; never the user's
 `Work` profile, including as a fallback.
 
 The seat is the model, not the profile. A label such as `Pro 1` is a name the

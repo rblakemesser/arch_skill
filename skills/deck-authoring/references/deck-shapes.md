@@ -10,6 +10,7 @@ with it, and blend shapes when a deck serves two jobs.
 - An advisor or investor meeting
 - The team's weekly focus deck
 - A decision or approval deck
+- A sign-off deck
 - A research deck
 - A design or proposal deck
 - A deck that orients Amir on something new
@@ -44,8 +45,9 @@ with it, and blend shapes when a deck serves two jobs.
   thinking out loud is thinking, not an instruction; he did not name owners
   just because he mentioned names.
 - **His words.** The whys, the outcomes, and the priorities are his lines.
-- **Journeys:** today's journey and the intended one, each first at a glance
-  with no callouts, then in detail. The team should recognize their own app.
+- **Journeys:** today's journey and the intended one, drawn as a design
+  deck's journey is (below), each first at a glance with no callouts, then in
+  detail. The team should recognize their own app.
 - **Ambition:** the goals cover the whole scope he set, not a smaller version.
   No slides spent on work already shipped.
 - **Hygiene:** no candid remarks about teammates; review copies go to Amir
@@ -66,9 +68,28 @@ with it, and blend shapes when a deck serves two jobs.
   bare: the slide shows what you looked at and what it showed, then what you
   propose. A confident line with a light reason under it reads to him as
   "just designing what seems good".
-- **Long is fine** when every slide is one clear decision.
+- **Long is fine** when every slide is one clear decision. A deck he signs as
+  a whole is the exception (next section).
 - **Planning is not deciding.** While he is still shaping a plan, explain it
   and ask for nothing.
+
+## A sign-off deck
+
+A deck he signs as a whole: a plan's sign-off, or one approval whose case runs
+past one slide. He reads it to decide, so every repeat costs him a re-read
+hunting for what changed.
+
+- **Compact.** No dividers, and about eight slides of argument at most after
+  the short version; further support goes to the back.
+- **The case made once.** The short version states each part's conclusion up
+  front, and each slide after it proves one point; that is the case made once.
+  The repeat is arguing the same support twice: a short-version line that
+  carries a slide's evidence, or a later slide that proves again what an
+  earlier one proved. A total that rolls up from the slides is not a repeat.
+- **The ask slide lists what a yes starts.** The last slide lists only what a
+  yes starts or authorizes, each with its terms: what starts, what it costs,
+  from when, until when, even where an earlier slide analyzed them. It never
+  argues the case again; he has just read it.
 
 ## A research deck
 
@@ -88,15 +109,15 @@ with it, and blend shapes when a deck serves two jobs.
 
 - **Four parts, in order:** the goal and what it must account for; the user
   journey; the mocks in journey order; the supporting analysis. Superseded
-  drafts go to the back.
+  drafts go to the back. What makes a journey whole, and how it is drawn, is
+  the product's own rule: for Poker Skill, psbrain's `pods/procedures.md`, "A fully formed user journey".
 - **Today, then ours.** Show what exists today (ours or a competitor's, real
-  captures), then each proposal as a mock in our app's own style, as many
+  captures), then what replaces it (or a plain "nothing" when it goes),
+  each proposal as a mock in our app's own style, as many
   slides per idea as the idea needs. Several mocked takes side by side work
   when he is choosing.
 - **Future-facing.** No built or not-built labels, no readiness slides, no
   prototype bugs.
-- **Mocks start from what is built.** A live capture or the PR's screenshots
-  before any design file; label every concept.
 
 ## A deck that orients Amir on something new
 

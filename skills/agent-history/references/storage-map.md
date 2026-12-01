@@ -6,6 +6,8 @@ summaries can all contain sensitive data.
 
 ## Codex
 
+Native Codex uses `~/.codex`. AI Manager's older shared launcher uses `~/.aimgr/codex-cli`. Its account-specific launcher uses `~/.aimgr/accounts/openai-codex/<account key>/homes/<settings key>`, links rollout directories and prompt history to the shared settings home, and selects the SQLite database via `CODEX_SQLITE_HOME`. An account home can contain readable rollout links but no thread database. The helper follows the history links and looks up each distinct history source. Paths below are relative to the home that holds the source.
+
 ### Primary Stores
 
 - `~/.codex/sessions/YYYY/MM/DD/rollout-YYYY-MM-DDThh-mm-ss-<thread_id>.jsonl`
@@ -114,6 +116,13 @@ Agent-set goals:
   function calls and outputs.
 
 ## Claude Code
+
+Claude Code keeps one config folder per login. AI Manager gives each account
+its own, `~/.aimgr/claude-homes/<account>/.claude`, and a running session's
+folder is in `$CLAUDE_CONFIG_DIR`. Most of Amir's Claude sessions live in those
+account folders, not in `~/.claude`. Moving a session to another account
+starts a new session id in the new account's folder and leaves the old
+transcript where it was. The paths below are relative to one config folder.
 
 ### Primary Stores
 
@@ -284,7 +293,7 @@ Later lines are events chained by `id` and `parentId`:
 
 ## Antigravity CLI (agy)
 
-Home: `~/.gemini/antigravity-cli/`.
+Native home: `~/.gemini/antigravity-cli/`. AI Manager gives each account its own native home at `~/.aimgr/agy/<label>/home/.gemini/antigravity-cli/`. An account removed from the pool may retain its history under `.inactive-*`. Read the logs and summary from the same home as the conversation.
 
 ### Primary Stores
 

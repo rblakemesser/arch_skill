@@ -1,6 +1,6 @@
 # Agent History Helper Script
 
-`scripts/agent_history.py` is a read-only helper for parsing local Codex, Claude
+`scripts/agent_history.py` is a read-only helper for parsing Codex, Claude
 Code, Pi, Prime Agent, and Antigravity CLI (agy) history stores. It exists because JSONL and SQLite
 extraction is deterministic enough that agents should not reimplement it every
 time.
@@ -14,10 +14,11 @@ evidence, and writes the answer.
 The helper is self-contained Python and uses only the standard library. It has
 no runtime package dependencies.
 
-Run it with:
+Run it from the skill's own folder:
 
 ```bash
-python3 skills/agent-history/scripts/agent_history.py <command> --runtime <codex|claude|pi|prime|agy>
+python3 <this skill>/scripts/agent_history.py read <session id>
+python3 <this skill>/scripts/agent_history.py <command> --runtime <codex|claude|pi|prime|agy>
 ```
 
 If a future version needs non-stdlib dependencies, it must carry them in a PEP
@@ -26,6 +27,9 @@ agent does not have to figure out dependencies.
 
 ## Commands
 
+- `locate <session id>` finds copies by filename across the managed fleet and prints a read command for each.
+- `read <session id>`: open one session by its id, or the first 8 or more
+  characters of it, and show what happened in it in order. See below.
 - `sessions`: list candidate sessions for a runtime, cwd, and time window.
 - `prompts`: extract submitted/user prompts.
 - `commands`: extract slash/TUI command evidence.
@@ -34,10 +38,86 @@ agent does not have to figure out dependencies.
   agent-chosen terms or regex.
 - `show`: show bounded detail for one result id from a prior run artifact.
 
+## `read`
+
+```text
+OK agent-history read: <N> entries[ after <time>]; showing the last <M>; run=<run_dir>
+session: <runtime> <full id>
+title: <title or ->
+project: <cwd>
+activity: <first time> to <last time>
+transcript: <path of the copy that was read>
+older copies: <other paths>            (only when copies exist)
+continues: <earlier id> <path>          (when the session continues another)
+  which continues: <id> <path>          (back to the first session)
+memory: <memory folders>                (Claude: those with anything in them)
+instructions: <AGENTS.md / CLAUDE.md files for this project and user>
+everything the user wrote, from the first session: python3 <script> read <id> --yours
+readable copy: <run_dir>/transcript.md
+
+<time> | <user|assistant|tool call|tool result|compaction|context> | <preview>
+...
+
+earlier entries: <run_dir>/transcript.md
+next time: python3 <script> read <full id> --after <last time>
+```
+
+- The id is matched against transcript file and folder names, so the lookup
+  does not read any transcript but the one it opens. With no `--runtime` it
+  looks in every runtime; a prefix that matches several sessions prints them
+  and exits 2; no match prints `NO_MATCH` with what was searched and exits 1.
+- When AI Manager left copies of one session in several account folders, the
+  most recently written copy is read and the others are listed.
+- `context` entries are text the runtime injected rather than anyone typing
+  it: Codex environment and instruction blocks, Claude meta messages. Claude
+  `<system-reminder>` blocks are removed from user turns. Reasoning and
+  thinking blocks are left out.
+- `continues:` comes from the summary a continued Claude session opens with,
+  which names the transcript it came from ("read the full transcript at:").
+  Each earlier session is opened the same way, nearest first. One that is no
+  longer on this machine prints `(not on this machine: <path>)`.
+- `--yours` prints only what the user typed, in this session and every
+  earlier one it continues, oldest first, each line tagged with its session.
+  Tool output, compaction summaries, notifications and injected context are
+  left out, and a slash command prints as `/name args`. A message sent while
+  a turn was running, which Claude stores as a queue entry rather than an
+  ordinary message, is included at the time it arrived. It prints every
+  message (`--last` still limits it), with up to 2,000 characters each, and
+  writes them in full to `yours.md`. Its `next time:` line keeps `--yours`.
+- `memory:` lists Claude memory folders with anything in them, for the
+  project folder and each folder above it, since Claude keys memory by the
+  repo root. `instructions:` lists `AGENTS.md` and `CLAUDE.md` in those
+  folders, plus the user's Claude or Codex instructions file.
+- `--after <time>` keeps entries after that time, compared to the second.
+  `--last <n>` sets how many entries print (default 40; `0` prints all).
+  `--max-preview-chars` sets each printed line's length (default 300).
+- The run folder holds `transcript.md` (every entry, or every entry after
+  `--after`, with long entries cut: tool calls and results at 1,500
+  characters, replies at 4,000, prompts at 6,000, compaction summaries at
+  8,000), `entries.jsonl`, and `errors.jsonl`.
+- `--claude-home`, `--codex-home`, `--agy-home`, `--prime-home`, `--pi-home`,
+  and `--output-root` work as they do for the search commands.
+
+## Machine selection
+
+Use `--machine <id or alias>` on any command. Quote names with spaces. The helper reads the installed machines skill’s `references/machines.json`, takes its SSH route, and uses the installed history helper on that machine. `--machine local` works independently of the inventory. Ordinary commands default to local. `locate` defaults to all eligible machines. Use `--machine local` on `locate` to check only this host.
+
+`--machine all` supports lookup and discovery commands. Each machine returns its own page of up to 20 hits; use a smaller `--limit` for an initial search. Choose a specific machine for `read` or `show`. A project beneath the caller’s home maps to the same relative folder under the target user’s home. An absolute path outside the caller’s home is used literally. Use `--scope all-projects` when the project is unknown. Dates such as `today` use each selected machine’s clock.
+
+In JSONL each remote hit carries `machine`, and a search hit also carries `run` for `show --machine <machine> --run <run> --id <row id>`. Full search artifacts and readable copies stay on the machine that holds the history. A complete ID lookup with no transcript exits 1. A partially searched fleet exits 3 and writes the missing machines to stderr. Matches from responding machines are still usable.
+
+## AI Manager and native homes
+
+- Claude uses `$CLAUDE_CONFIG_DIR`, `~/.claude`, and `~/.aimgr/claude-homes/<account>/.claude`.
+- Codex uses `$CODEX_HOME`, `$CODEX_SQLITE_HOME`, `~/.codex`, `~/.aimgr/codex-cli`, and the native homes under `~/.aimgr/accounts/openai-codex/*/homes/*`. Shared history files, rollout directories and SQLite indexes are identified separately.
+- Native Antigravity uses `~/.gemini/antigravity-cli` and `~/.aimgr/agy/<label>/home/.gemini/antigravity-cli`. Retired account folders named `.inactive-*` may still contain transcripts.
+
+`--claude-home`, `--codex-home`, and `--agy-home` each select just the supplied runtime home on the target machine. The helper reads history without consulting provider credentials.
+
 ## Shared Options
 
 - `--runtime codex|claude|pi|prime|agy`: required for all search commands. Use the
-  current runtime by default.
+  current runtime by default. Optional for `read`.
 - `--cwd <path>`: default is the process cwd.
 - `--scope current-project|all-projects`: default is `current-project`.
 - `--since <time>`: default is `24h`; accepts relative durations, ISO dates,
@@ -52,8 +132,9 @@ agent does not have to figure out dependencies.
 - `--format summary|jsonl`: default `summary`.
 - `--max-preview-chars <n>`: default bounded preview.
 - `--output-root <path>`: default `/tmp/agent-history`.
-- `--codex-home`, `--claude-home`, `--pi-home`, `--prime-home`,
-  `--agy-home` (default `~/.gemini/antigravity-cli`): test or alternate homes.
+- `--codex-home`, `--claude-home`: read only that one home instead of every
+  home (see Homes).
+- `--pi-home` and `--prime-home` select alternate homes. `--agy-home` selects one Antigravity home.
 
 `search` also accepts positional query terms and `--regex`.
 

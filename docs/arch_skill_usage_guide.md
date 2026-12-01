@@ -66,24 +66,15 @@ the matching local `claude`, `codex`, `agent`, `grok`, `kimi`, or `agy` CLI. Pro
 model ids remain exact and never cross runtimes. `agent-delegate` owns external
 editful sessions, while `fresh-consult`, `model-consensus`, `conductor`,
 `stepwise`, and `arch-epic` select transport for each role under the shared
-policy. `browseros` is the canonical preflight before direct BrowserOS MCP
-calls. `chatgpt-web` applies it and still requires BrowserOS plus a logged-in
-ChatGPT session, and the vendored thermonuclear rubric remains unchanged.
+policy. `browseros` is the house contract before any BrowserOS neo browser
+call. `chatgpt-web` applies it and still requires BrowserOS neo plus a
+logged-in ChatGPT session, and the vendored thermonuclear rubric remains unchanged.
 
 ## Disk maintenance
 
-Use `$disk-cleanup` for the local developer Mac. Use
-`$mac-studio-disk-cleanup` for `agents@amirs-mac-studio`, including its nightly
-01:15 America/Chicago job. The host-specific skill covers Hermes clutter,
-AIM backups, generated build output and disposable simulator data, with current
-activity checks and measured free-space results. Its latest report is on the
-Mac Studio at `~/.local/state/mac-studio-disk-cleanup/latest/final.md`.
-
-Use `$home-disk-cleanup` on the Linux `home` server for root and mounted data
-drives, including obsolete RustAI training/test output. The two M3 developer
-Macs use `$disk-cleanup`. The Studio uses GPT-6.1 Sol high; the other three jobs use Sol medium;
-see [Nightly disk cleanup](NIGHTLY_DISK_CLEANUP.md) for schedules, saved native
-configuration, report locations and operator commands.
+The disk cleanup lives in devcluster now: one skill, `$disk-cleanup`, which devcluster links into
+every machine's skill folders and runs each night with that machine's notes and keep list
+([devcluster#28](https://github.com/aelaguiz/devcluster/issues/28)).
 
 ## Shared conventions
 
@@ -106,6 +97,19 @@ that cost without turning it into a prohibition or fixed process limit.
 Context isolation does not imply filesystem or permission isolation. Give
 parallel editors non-overlapping ownership, keep fanout parent-owned, and make
 every child return integration-ready evidence.
+
+### Choose a helper's model and thinking level
+
+Before starting a helper, choose its model and thinking level with
+`model-routing`. It judges by how soon the parent has an answer it can act
+on, and shows by example which helper work runs as well on the same strong
+model at a lower thinking level; everything else keeps the user's choice or
+the default.
+
+When a new model or version comes out, `model-eval` runs only the new model on
+the last back-test's helper tasks, has blind judges score its answers beside
+the stored ones, and updates `model-routing` from what holds up. The user sees the
+change and what the run cost before it is published.
 
 ### One planning artifact
 
@@ -234,7 +238,7 @@ Practical rule:
 - `miniarch-step auto-implement` is an exact user-facing synonym for `implement-loop`.
 - In that command, implementation scope is the current approved ordered
   implementation frontier. It hands control to a new clean independent audit
-  only after that frontier is done or genuinely blocked. `gpt-6.1-sol` with
+  only after that frontier is done or genuinely blocked. `gpt-6.2-sol` with
   `xhigh` is used only when the active native schema can select and confirm it;
   otherwise the auditor uses inherited native capability. An external exact
   model is a deliberate lane only when that identity is load-bearing.
@@ -265,7 +269,7 @@ Practical rule:
   Same-host planner, implementation-worker, and critic roles prefer clean
   native children; the separate external harness is selected only for a
   deliberate external benefit.
-- Role choices are resolved with the shared exact-version model resolver. Shorthand such as `fable 5.1 high` becomes `claude-fable-5-1`; bare `Codex` becomes `gpt-6.1-sol` at `xhigh`; `Fugu Ultra xhigh` becomes Codex profile `fugu-ultra`; `Kimi` becomes `kimi-code/k3` at `max`; `Argon` or bare `Gemini` becomes `gemini-4-argon` at `high`; and natural Grok wording selects `grok-4.6`. There is no silent downgrade, provider switch, or effort substitution. `gpt-5.4` and `gpt-5.5` are blocked execution choices; if the user names either while choosing a model, stop and ask whether they meant `gpt-6.1-sol` before launching children.
+- Role choices are resolved with the shared exact-version model resolver. Shorthand such as `fable 5.1 high` becomes `claude-fable-5-1`; bare `Codex` becomes `gpt-6.2-sol` at `xhigh`; `Fugu Ultra xhigh` becomes Codex profile `fugu-ultra`; `Kimi` becomes `kimi-code/k3` at `max`; `Carbon` or bare `Gemini` becomes `gemini-4-carbon` at `high` (explicit `Argon` becomes `gemini-4-argon` at `high`); and natural Grok wording selects `grok-4.6`. There is no silent downgrade, provider switch, or effort substitution. `gpt-5.4` and `gpt-5.5` are blocked execution choices; if the user names either while choosing a model, stop and ask whether they meant `gpt-6.2-sol` before launching children.
 - Role-based automatic mode drives sub-plans depth-first. Planner and
   implementation roles are resumable by exact handle; a new clean critic's
   accepted findings return to the owning role instead of creating a repair
@@ -374,6 +378,28 @@ quantified investigation.
 
 When explicitly selected, use when the work is a quantified investigation with ranked hypotheses and brutal tests.
 
+### `hill-climb`
+
+When explicitly selected, use to start, import or run a long-running hill climb that spends a budget to keep improving
+one number (cost per install, conversions, follows). A new or imported climb starts with an intake that interviews the
+owner one question at a time: what the climb is for, how much of the earlier work to use, what counts as success, what
+it may spend and change, what it must never do, what creatives are made from and what can never be wrong in them. It
+then researches what the interview raised (competitors and inspiration, how to see one item's effect, how a fair test
+runs on the platform, the tools that make good items now, everything an item can vary on), checks it understood with
+made-up outcomes, and plays the design back for the owner's sign-off before it spends anything. After that it draws
+every idea from that research, makes each creative from what inspired it, has fresh one-job agents check each plan,
+build, quality and result, weighs what people say about live items beside the numbers, keeps how each item was made so
+variations are cut from their parents, runs as many items at once as the money can learn from, acts at directional
+confidence (about 60 to 80 percent) and lets each lean steer the next tests, never stops exploring, sends progress
+reports on a schedule that ask nothing, and asks the owner only for more money. It is not for a one-off analysis or a
+single A/B readout. Installed for Claude Code and Codex.
+
+Examples:
+
+- `Use $hill-climb to start a hill climb on this ad account to get the cost of a sign-up down. You have $2,000.`
+- `/hill-climb Run the tick.`
+- `Use $hill-climb to take over the hill climb tracked in this spreadsheet.`
+
 ### `arch-skills-guide`
 
 Use when the question is which live arch skill should handle the task.
@@ -384,7 +410,7 @@ Use when the user wants a cold-read score, rationale, and improvement plan for a
 
 ### `agents-md-authoring`
 
-Use when the user wants to write, edit, refactor, or audit a repo-root or path-local `AGENTS.md` so it stays command-first, scope-aware, and about current repo truth only.
+Use when the user wants to write, revise, or audit an `AGENTS.md`, `CLAUDE.md`, or other always-on instruction file, or to add a lesson or correction to one. The file it writes is a handful of intuitions about the project, built with `intuition-building`, with facts such as commands and paths as plain lines; a new lesson deepens the intuition it belongs to instead of adding a rule, and the docs the file points to are kept saying the same thing.
 
 Examples:
 
@@ -400,23 +426,24 @@ Examples:
 
 ### `browseros`
 
-Use before the first direct BrowserOS MCP call. It owns one-page-by-default
-reuse, page provenance and task authorization, target/profile identity,
-observe-act-verify, unknown timeout outcomes, proof selection, connector
-discovery, secrets, parallel ownership, and cleanup reconciliation. Use it
-alongside a narrower BrowserOS-backed skill; that skill owns its site workflow
-while `browseros` owns BrowserOS mechanics. It is not for BrowserOS
+Use before any browser call. Agents do browser work in BrowserOS neo through
+its `browseros-neo` MCP server; neo's own installed `browseros-neo` skill
+documents the tools, and `browseros` owns how to use them here: profile
+binding with `browser_target`, page ownership, observe-act-verify, unknown
+timeout outcomes, proof selection, secrets, parallel ownership, and cleanup.
+Use it alongside a narrower browser-backed skill; that skill owns its site
+workflow while `browseros` owns browser mechanics. It is not for BrowserOS
 installation or vendor development.
 
 The shared machine has a `Work` profile and a variable number of ChatGPT
-consultation profiles, labeled `Pro 1`, `Pro2`, and so on,
-with many windows already open. A profile label names a browser profile and
+consultation profiles, labeled `Pro 1`, `Pro2`, and so on. A profile label names a browser profile and
 never proves the ChatGPT model. For ChatGPT, only consultation profiles are
 eligible; `Work` is reserved for the user and is never a fallback. The skill
-requires continual verification of the working profile/window/page. Agents never
-take the user's foreground focus: all work runs in unselected background tabs,
-and a hidden page that will not render or respond gets Chromium focus emulation
-on that page instead of a tab or window activation. A required step that still
+binds the profile by exact name and reads the binding back before every
+consequential step. Agents never take the user's foreground focus: all work
+runs in background tabs, and a hidden page that will not render or respond
+gets Chromium focus emulation on that page instead of a tab or window
+activation. A required step that still
 cannot be done in the background goes to the user by name while other work
 continues.
 
@@ -426,7 +453,7 @@ Examples:
 
 ### `chatgpt-web`
 
-Use when the user explicitly wants the ChatGPT web provider, BrowserOS-backed
+Use when the user explicitly wants the ChatGPT web provider, BrowserOS neo-backed
 capabilities, or local attachments. It writes each submission from the
 matching family in `references/consultation-templates.md` (PR review, after
 fixes, plan check, planning where Pro writes the plan, on-track check, design
@@ -434,8 +461,8 @@ round, diagnosis, audit, retry, new thread) in the user's voice, with the
 canonical sources attached whole and no verdict token, answer cap, scope
 fence, or commit SHA; `prompt-authoring` discipline holds underneath. The
 agent watches for Pro's answer rather than handing the wait to the user. It
-requires reading and applying the `browseros` skill, verifies that BrowserOS
-is already logged in, and uses one eligible tab without silently inheriting
+requires reading and applying the `browseros` skill, verifies that the bound
+BrowserOS neo profile is already logged in, and uses one eligible tab without silently inheriting
 whatever conversation is open.
 Use the most applicable project. Prefer a matching recent Pro thread for the
 same workstream; assess whether a longer thread needs a fresh conversation with
@@ -448,8 +475,8 @@ Thinking, or the highest remaining setting. Pro is the top `Power` position of
 the `Latest` model (the composer pill then reads `6 Pro`); it is not an entry
 in the model list. If `Power` cannot reach Pro in the `Chat` picker, it
 probably means a temporary account rate limit. The skill
-uses `$browseros` to discover only the already-open consultation profiles,
-the BrowserOS profiles labeled `Pro 1` through `Pro5` or whichever are
+uses `$browseros` to bind only the consultation profiles,
+the BrowserOS neo profiles labeled `Pro 1` through `Pro5` or whichever are
 configured. Those labels are browser profile names, not the model: the agent
 selects `Pro` in the model picker, reads it back from the page before every
 Send, and reports that reading as the model. Never use the user's
@@ -495,7 +522,7 @@ to assess; the count alone does not trigger it. The primary is also
 available for a major unexpected blocker the agent cannot resolve through
 local reasoning and investigation. CI is the very last step, after the final
 has cleared the work. Every coordinator uses `delegated-implementation`: Astra
-assigns code and verification to GPT-6.1 Sol high; Fable uses Opus 5; any other
+assigns code and verification to GPT-6.2 Sol high; Fable uses Opus 5; any other
 parent uses a native child on its own model.
 The parent owns architecture, scope, integration, and direct review of every
 deliverable and changed code line. Workers handle implementation, tests, CI
@@ -543,15 +570,20 @@ responsibilities to the calling workflow.
 
 ### `skill-authoring`
 
-Use when the user wants to write, edit, refactor, or audit a reusable agent skill package with precise triggers, lean packaging, and self-contained references.
-
-Apply its guidance on critical instructions first, line and token size review,
-selective reference loading, and verifying that all required instructions reach
-the agent without tool-output truncation.
+Use when a skill package needs to be created, restructured, re-scoped, slimmed, or validated: a description that decides when it loads, an entry file that puts what the agent most needs first, references loaded only when needed, and a check that it reaches the agent whole. What the skill teaches is written with `prompt-authoring` and `intuition-building`.
 
 Examples:
 
 - `Use $skill-authoring to audit this skill package`
+
+### `intuition-building`
+
+Use when an agent has to teach another agent something: building an intuition, or turning a request, correction, review finding or failed test into lasting guidance. It shows what an intuition is, how to build one, what it is not, and when a plain rule is right, with like-this and not-like-that examples.
+
+Examples:
+
+- `Use $intuition-building to turn this correction into guidance for the agent`
+- `Use $intuition-building to check whether this skill teaches intuitions or rules`
 
 ### `figma-best-practices`
 
@@ -610,6 +642,36 @@ Examples:
 
 - `Run the watcher`
 
+### `paired-reviewer`
+
+Use when the user asks to pair a reviewer or evaluator with the session they
+are talking to. The session starts one reviewer on a different model as a
+resumable session as soon as there is work to review, then resumes that same
+reviewer every period, for as long as anything runs for the work, with one
+prompt in the user's voice ("Read claude session <id> ... Don't trust its
+judgment ..."). The reviewer doesn't trust the session's judgment: it checks
+the session's plans, numbers and idea of done against the user's own words,
+and judges the work as if the time and money were its own, starting with
+where the time went and what was worth paying for. Every check-in sends it
+back to where the work started, to the user's words and standing rules, and
+to its notes. When the work goes in circles, the session fixes the cause
+across all the work instead of the next instance. The reviewer reads the
+session itself through `agent-history`, so it sees what was done rather than
+what was said. It keeps notes and whatever else it needs as it goes, so a long
+session or a compaction does not cost it what it read, and it leaves the
+session's work alone. The session reads every review, and a finding it takes
+changes how it works from then on: the change is kept where the session
+rereads it at every check-in and after a context reset, not in a log it only
+adds to. It spins the same reviewer back up after a restart. It differs from
+`intent-police`, which the session consults at
+decisions with a status share, and from `agent-watcher`, which watches the
+whole fleet for the user.
+
+Examples:
+
+- `Use $paired-reviewer on this session, every 30 minutes`
+- `Pair an Antigravity reviewer with this, every 2 hours`
+
 ### `fresh-consult`
 
 When explicitly selected, use when the user or another skill wants a clean, independent read-only opinion
@@ -622,10 +684,10 @@ workspace-state checks, and synthesis.
 
 For an external consult, the user supplies enough information to resolve the
 runtime, model/profile, and effort, or the skill asks once. An omitted Codex
-model defaults to `gpt-6.1-sol`, and an omitted effort on that Sol lane
+model defaults to `gpt-6.2-sol`, and an omitted effort on that Sol lane
 defaults to `xhigh`. Bare Kimi defaults to `kimi-code/k3` at `max`; natural
 Grok wording selects `grok-4.6` and still requires an explicit effort. Bare
-Gemini or Argon defaults to `gemini-4-argon` at `high`. Exact
+Gemini or Carbon defaults to `gemini-4-carbon` at `high` (explicit Argon defaults to `gemini-4-argon` at `high`). Exact
 versions and profiles are preserved without silent downgrade or provider
 switch.
 
@@ -641,7 +703,7 @@ host child handle and return contract. Monitor long work patiently.
 
 Examples:
 
-- `Use $fresh-consult with Codex gpt-6.1-sol xhigh to audit whether this plan is complete`
+- `Use $fresh-consult with Codex gpt-6.2-sol xhigh to audit whether this plan is complete`
 - `Use $fresh-consult with Fugu Ultra xhigh to audit whether this plan is complete`
 - `Use $fresh-consult with Claude Fable 5.1 high for a cold read of this skill flow`
 - `Use $fresh-consult with Kimi K3 max for a cold read of this skill flow`
@@ -666,13 +728,13 @@ same-host work uses native children directly. The adapter preserves exact model
 resolution, CLI invocation, namespaced receipts, shared-worktree reporting, and
 exact-handle resume.
 
-The user supplies enough information to resolve runtime, model/profile, and effort, or the skill asks once before invoking. Runtime can be inferred only from unambiguous model families such as `gpt-6.1-sol`, `GPT6SOLXI`, `fugu`, or `fugu-ultra` for Codex, `Claude Fable 5.1` for Claude, `Cursor Agent composer 2.5` for Cursor Agent, `Grok Build` for Grok, `Kimi K3` for Kimi Code, or `Gemini` or `Argon` for the Antigravity CLI. An omitted Codex model defaults to `gpt-6.1-sol`, and an omitted effort on that Sol lane defaults to `xhigh`. Cursor Agent Composer resolves to `composer-2.5-fast`; natural Grok wording resolves to `grok-4.6`; bare Kimi resolves to `kimi-code/k3` at `max`; bare Gemini or Argon resolves to `gemini-4-argon` at `high`, the highest of its `low`, `medium`, and `high` levels. K3 advertises `low`, `high`, and `max`, while explicit `medium` and `xhigh` requests remain forced overrides. Exact model versions and profile names are preserved; there is no silent downgrade, provider switch, effort substitution, detached fallback, or separate-worktree fallback. Cursor Agent effort is encoded in the model id.
+The user supplies enough information to resolve runtime, model/profile, and effort, or the skill asks once before invoking. Runtime can be inferred only from unambiguous model families such as `gpt-6.2-sol`, `GPT6SOLXI`, `fugu`, or `fugu-ultra` for Codex, `Claude Fable 5.1` for Claude, `Cursor Agent composer 2.5` for Cursor Agent, `Grok Build` for Grok, `Kimi K3` for Kimi Code, or `Gemini`, `Carbon`, or `Argon` for the Antigravity CLI. An omitted Codex model defaults to `gpt-6.2-sol`, and an omitted effort on that Sol lane defaults to `xhigh`. Cursor Agent Composer resolves to `composer-2.5-fast`; natural Grok wording resolves to `grok-4.6`; bare Kimi resolves to `kimi-code/k3` at `max`; bare Gemini or Carbon resolves to `gemini-4-carbon` at `high` (explicit Argon resolves to `gemini-4-argon` at `high`), the highest of its `low`, `medium`, and `high` levels. K3 advertises `low`, `high`, and `max`, while explicit `medium` and `xhigh` requests remain forced overrides. Exact model versions and profile names are preserved; there is no silent downgrade, provider switch, effort substitution, detached fallback, or separate-worktree fallback. Cursor Agent effort is encoded in the model id.
 
 Delegated children commonly take 5+ minutes; broad edits, verification, `xhigh`, `max`, or `ultra` can reasonably take 20-40 minutes. Poll live streams every few minutes, not every few seconds.
 
 Examples:
 
-- `Use $agent-delegate with Codex gpt-6.1-sol xhigh to implement this README and Makefile update`
+- `Use $agent-delegate with Codex gpt-6.2-sol xhigh to implement this README and Makefile update`
 - `Use $agent-delegate with Fugu high to implement this README and Makefile update`
 - `Use $agent-delegate with Claude Fable 5.1 high to fix this failing test`
 - `Use $agent-delegate with Kimi K3 max to fix this failing test`
@@ -737,7 +799,7 @@ before dispatch when done-state or frozen scope is not defensible; the
 readiness gate is never waived.
 
 Execution resolves a worker profile before a lane. The fleet default is Codex
-`gpt-6.1-sol` at `xhigh`, with one-word swaps to Kimi, Argon, Grok, Cursor, or
+`gpt-6.2-sol` at `xhigh`, with one-word swaps to Kimi, Carbon, Argon, Grok, Cursor, or
 Claude, and it covers every heavy role: implementation, research,
 verification, any requested cynical review, and the cold verifier. That
 profile runs on a native child when the host can reach the model in its child
@@ -795,8 +857,8 @@ default topology, and no deterministic runner or controller is added.
 The user names the participant identities. Native roles use only model
 capabilities the host can confirm; an unavailable load-bearing identity selects
 the external lane. External shorthand follows the shared exact model resolver:
-bare Codex selects `gpt-6.1-sol` at `xhigh`, bare Kimi selects `kimi-code/k3`
-at `max`, bare Gemini or Argon selects `gemini-4-argon` at `high`, and natural
+bare Codex selects `gpt-6.2-sol` at `xhigh`, bare Kimi selects `kimi-code/k3`
+at `max`, bare Gemini or Carbon selects `gemini-4-carbon` at `high` (explicit Argon selects `gemini-4-argon` at `high`), and natural
 Grok wording selects `grok-4.6` while retaining Grok's explicit-effort
 requirement.
 
@@ -809,11 +871,11 @@ preserve exact host child handles. Both are read-only and parent-integrated.
 
 Examples:
 
-- `Use $model-consensus with Claude Fable 5.1 high and Codex gpt-6.1-sol xhigh to find the simplest architecture for this repo change`
+- `Use $model-consensus with Claude Fable 5.1 high and Codex gpt-6.2-sol xhigh to find the simplest architecture for this repo change`
 - `Use $model-consensus with Fugu Ultra xhigh and Claude Fable 5.1 high to test this plan`
 - `Use $model-consensus with Kimi K3 max and Grok 4.6 high to test this plan`
-- `Use $model-consensus with Codex gpt-6.1-sol xhigh in adversarial mode against Claude Sonnet 4.6 high; use an external Claude participant if the active host cannot confirm that exact native model`
-- `Use $model-consensus with gpt-6.1-sol xhigh and Opus 4.7 max to read everything and figure out why this training path is failing`
+- `Use $model-consensus with Codex gpt-6.2-sol xhigh in adversarial mode against Claude Sonnet 4.6 high; use an external Claude participant if the active host cannot confirm that exact native model`
+- `Use $model-consensus with gpt-6.2-sol xhigh and Opus 4.7 max to read everything and figure out why this training path is failing`
 - `Use $model-consensus to have two models iterate on this concept until they agree or name the unresolved tradeoff`
 
 Practical rule:

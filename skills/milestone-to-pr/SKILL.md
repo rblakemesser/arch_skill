@@ -129,9 +129,9 @@ and what is this wait buying?
 Two seats consult, named by the user at invocation and read exactly as
 named: "primary Opus max, final Pro."
 - **The final** writes the milestone plan and reviews the milestone at its
-  boundary. With none named, it is GPT-6 Astra Pro.
+  boundary. With none named, it is GPT-6 Astra Pro (owner direction, 2026-09-30: a ChatGPT consultation, and Astra Pro stays Astra Pro wherever it is specified).
 - **The primary** reads each issue as it lands. With none named, it is a
-  native child on the coordinator's own model, in a clean context.
+  native child in a clean context, on the model and level `$model-routing` gives.
 
 These defaults replace the "Pro holds both" default in `issue-to-pr`. Seats
 are consultants: they never edit the worktree or act on GitHub, a worker
@@ -201,7 +201,7 @@ thread.
 
 ## Browser pages
 
-Many runs share one BrowserOS, so each page this run opens is this run's to
+Many runs share one BrowserOS neo, so each page this run opens is this run's to
 close. Keep a seat's thread page open while the milestone is in flight; when
 moving profiles, verify the new page first, then close this run's pages in
 the old one; when the run ends or is handed off, close every page it created
